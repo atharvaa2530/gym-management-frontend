@@ -1,0 +1,129 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Anton", Impact, "Arial Narrow", sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "Space Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-forge-bg: #0e0f0d;
+  --color-forge-surface: #161814;
+  --color-forge-elevated: #1e211b;
+  --color-forge-ink: #f4f1e8;
+  --color-forge-muted: #a6a296;
+  --color-forge-accent: #d4ff3f;
+  --color-forge-accent-dim: #b8e228;
+}
+
+:root,
+[data-theme="dark"] {
+  --bg: #0e0f0d;
+  --surface: #161814;
+  --surface-elevated: #1e211b;
+  --ink: #f4f1e8;
+  --ink-muted: #b7b3a6;
+  --accent: #d4ff3f;
+  --accent-ink: #0e0f0d;
+  --border: rgba(244, 241, 232, 0.13);
+  --border-strong: rgba(244, 241, 232, 0.25);
+  --glow: rgba(212, 255, 63, 0.28);
+  --hero-scrim: rgba(14, 15, 13, 0.72);
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --bg: #f4f1e8;
+  --surface: #e8e3d5;
+  --surface-elevated: #ddd6c4;
+  --ink: #0e0f0d;
+  --ink-muted: #4b4d44;
+  --accent: #a6d400;
+  --accent-ink: #0e0f0d;
+  --border: rgba(14, 15, 13, 0.14);
+  --border-strong: rgba(14, 15, 13, 0.28);
+  --glow: rgba(166, 212, 0, 0.28);
+  --hero-scrim: rgba(14, 15, 13, 0.62);
+  color-scheme: light;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+    letter-spacing: 0.015em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+}
+
+.skip-link {
+  position: fixed;
+  top: -100%;
+  left: 1rem;
+  z-index: 100;
+  padding: 0.65rem 1.1rem;
+  border-radius: 9999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  transition: top 0.15s ease;
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
+.route-line-glow {
+  box-shadow: 0 0 18px var(--glow), 0 0 4px var(--accent);
+}
+
+.forge-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(244, 241, 232, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(244, 241, 232, 0.04) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.forge-wordmark-outline {
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(244, 241, 232, 0.16);
+}
+
+@keyframes forge-marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-forge-marquee {
+  animation: forge-marquee 26s linear infinite;
+}
