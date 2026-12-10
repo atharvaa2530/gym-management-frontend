@@ -189,8 +189,11 @@ export default function Footer() {
             </span>
           </div>
           )}
-          <div className="flex flex-col items-center justify-between gap-3 border-t border-[var(--border)] py-5 font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--ink-muted)] sm:flex-row">
+          <div className="flex flex-col items-center justify-between gap-3 border-t border-[var(--border)] py-5 font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--ink-muted)] md:flex-row">
             <span>&copy; {new Date().getFullYear()} FORGE HOUSE ATHLETIC CLUB</span>
+            <span className="text-center text-[var(--ink)]/90">
+              Developed by Atharva Nilesh Parab
+            </span>
             <span className="text-[var(--accent)]">BUILT IN THE DARK • PROVEN IN IRON</span>
           </div>
         </div>
