@@ -229,7 +229,7 @@ export default function MembershipPage() {
               role="dialog"
               aria-modal="true"
               aria-label={`${expandedPlan.plan_name} full details`}
-              className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/38 p-4 backdrop-blur-[3px]"
             >
               <motion.section
                 key={expandedPlan.plan_id}
@@ -238,7 +238,7 @@ export default function MembershipPage() {
                 exit={{ opacity: 0, scale: 0.96, y: 12 }}
                 transition={{ duration: 0.22, ease: 'easeOut' }}
                 onClick={(e) => e.stopPropagation()}
-                className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-[2rem] border-2 border-[var(--accent)] bg-[var(--surface-elevated)] p-6 shadow-2xl sm:p-8"
+                className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-[2rem] border border-[var(--accent)]/80 bg-[color-mix(in_srgb,var(--surface-elevated)_68%,transparent)] p-6 shadow-[0_30px_90px_-15px_rgba(0,0,0,0.85),0_0_45px_-14px_var(--glow)] ring-1 ring-white/10 backdrop-blur-xl sm:p-8"
               >
                 <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--border)] pb-5">
                   <div>
@@ -282,7 +282,7 @@ export default function MembershipPage() {
                       {(expandedPlan.features || []).map((feat) => (
                         <li
                           key={feat}
-                          className="flex items-start gap-2.5 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3.5 text-sm text-[var(--ink)]"
+                          className="flex items-start gap-2.5 rounded-2xl border border-[var(--border-strong)] bg-[color-mix(in_srgb,var(--bg)_56%,transparent)] p-3.5 text-sm text-[var(--ink)] backdrop-blur-sm"
                         >
                           <Check
                             className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]"
@@ -295,7 +295,7 @@ export default function MembershipPage() {
                   </div>
 
                   {/* Pricing Summary & Actions */}
-                  <div className="flex flex-col justify-between rounded-3xl border border-[var(--border-strong)] bg-[var(--bg)] p-6 lg:col-span-5">
+                  <div className="flex flex-col justify-between rounded-3xl border border-[var(--border-strong)] bg-[color-mix(in_srgb,var(--bg)_60%,transparent)] p-6 backdrop-blur-md lg:col-span-5">
                     <div>
                       <p className="font-mono text-[11px] uppercase tracking-widest text-[var(--ink-muted)]">
                         Membership Breakdown
