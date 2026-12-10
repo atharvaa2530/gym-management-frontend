@@ -1,10 +1,9 @@
-import { useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowUpRight,
   Check,
-  ChevronDown,
   Scale,
   Sparkles,
   X,
@@ -22,7 +21,6 @@ export default function MembershipPage() {
   const { membershipPlans, theme, apiLoading, refreshClubData } = useForgeData();
   const [compareIds, setCompareIds] = useState([1, 2, 3]);
   const [expandedPlanId, setExpandedPlanId] = useState(null);
-  const panelRef = useRef(null);
 
   const toggleCompare = (planId) => {
     setCompareIds((prev) => {
@@ -36,17 +34,14 @@ export default function MembershipPage() {
     });
   };
 
-  const handleSelectPlan = (planId) => {
-    setExpandedPlanId((prev) => {
-      const next = prev === planId ? null : planId;
-      if (next !== null) {
-        requestAnimationFrame(() => {
-          panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        });
-      }
-      return next;
-    });
-  };
+  useEffect(() => {
+    if (expandedPlanId === null) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setExpandedPlanId(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [expandedPlanId]);
 
   const comparedPlans = membershipPlans.filter((p) => compareIds.includes(p.plan_id));
   const expandedPlan =
@@ -63,9 +58,9 @@ export default function MembershipPage() {
           <h1 className="mt-0.5 font-display text-[clamp(2.15rem,4.4vw,4rem)] uppercase leading-[0.9] tracking-wide">
             MEMBERSHIP &amp; PRICING
           </h1>
-          <p className="mt-1 truncate text-xs text-[var(--ink-muted)] sm:text-sm">
-            Every tier includes 05:00–23:00 floor access. Select any card for full perks or compare up
-            to <strong className="text-[var(--ink)]">3 plans</strong> below.
+          <p className="mt-1 text-xs text-[var(--ink-muted)] sm:text-sm">
+            Every tier includes 05:00–23:00 floor access. Click any plan card to inspect full
+            privileges &amp; enroll.
           </p>
         </div>
 
@@ -94,7 +89,6 @@ export default function MembershipPage() {
           {membershipPlans.map((plan, idx) => {
             const finalPrice = getDiscountedPrice(plan.price, plan.discount);
             const perMonth = Math.round(finalPrice / plan.months);
-            const isCompared = compareIds.includes(plan.plan_id);
             const isExpanded = expandedPlanId === plan.plan_id;
             const allFeatures = plan.features || [];
             const topFeatures = allFeatures.slice(0, 3);
@@ -124,10 +118,19 @@ export default function MembershipPage() {
                 }${isExpanded ? ' membership-pixel-card--selected' : ''}`}
               >
                 <article
-                  onClick={() => handleSelectPlan(plan.plan_id)}
-                  className="flex h-full w-full cursor-pointer flex-col justify-between p-[clamp(0.85rem,1.8vh,1.35rem)]"
+                  onClick={() => setExpandedPlanId(plan.plan_id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setExpandedPlanId(plan.plan_id);
+                    }
+                  }}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Inspect ${plan.plan_name} membership plan`}
+                  className="flex h-full w-full min-w-0 cursor-pointer flex-col justify-between p-[clamp(0.95rem,2vh,1.45rem)] text-left focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
                 >
-                  <div>
+                  <div className="min-w-0">
                     {/* Badge & Discount */}
                     <div className="flex items-center justify-between gap-2">
                       <span
@@ -140,24 +143,24 @@ export default function MembershipPage() {
                         {plan.badge}
                       </span>
                       {plan.discount > 0 && (
-                        <span className="font-mono text-[11px] font-bold text-[var(--accent)]">
+                        <span className="shrink-0 font-mono text-[11px] font-bold text-[var(--accent)]">
                           -{plan.discount}% OFF
                         </span>
                       )}
                     </div>
 
-                    {/* Title & One-Line Summary */}
-                    <h2 className="mt-[clamp(0.55rem,1.4vh,1rem)] font-display text-[clamp(1.35rem,min(1.95vw,3.3vh),2rem)] uppercase leading-[1.02] tracking-wide text-[var(--ink)]">
+                    {/* Title & Description */}
+                    <h2 className="mt-[clamp(0.65rem,1.6vh,1.1rem)] font-display text-[clamp(1.4rem,min(2vw,3.4vh),2.1rem)] uppercase leading-[1.02] tracking-wide text-[var(--ink)]">
                       {plan.plan_name}
                     </h2>
-                    <p className="mt-1 truncate text-[clamp(0.7rem,1.05vw,0.8rem)] text-[var(--ink-muted)]">
+                    <p className="mt-1.5 line-clamp-2 text-[clamp(0.72rem,1.05vw,0.82rem)] leading-snug text-[var(--ink-muted)]">
                       {plan.details}
                     </p>
 
                     {/* Price & Effective Rate */}
-                    <div className="mt-[clamp(0.6rem,1.5vh,1.1rem)]">
+                    <div className="mt-[clamp(0.75rem,1.8vh,1.25rem)]">
                       <div className="flex items-baseline gap-2">
-                        <span className="font-display text-[clamp(1.75rem,min(2.55vw,4.5vh),2.65rem)] leading-none text-[var(--accent)]">
+                        <span className="font-display text-[clamp(1.85rem,min(2.7vw,4.8vh),2.85rem)] leading-none text-[var(--accent)]">
                           {formatINR(finalPrice)}
                         </span>
                         {plan.discount > 0 && (
@@ -166,20 +169,20 @@ export default function MembershipPage() {
                           </span>
                         )}
                       </div>
-                      <p className="mt-1 font-mono text-[clamp(0.6rem,0.9vw,0.68rem)] uppercase tracking-wider text-[var(--ink-muted)]">
+                      <p className="mt-1 font-mono text-[clamp(0.62rem,0.9vw,0.7rem)] uppercase tracking-wider text-[var(--ink-muted)]">
                         {plan.months} {plan.months === 1 ? 'Month' : 'Months'} •{' '}
                         {formatINR(perMonth)}/mo effective
                       </p>
                     </div>
                   </div>
 
-                  {/* Top 3 Highlight Features + "+N more" Hint */}
-                  <div className="my-[clamp(0.45rem,1vh,0.85rem)] border-t border-[var(--border)] pt-[clamp(0.45rem,1.1vh,0.85rem)]">
-                    <ul className="space-y-[clamp(0.28rem,0.7vh,0.5rem)]">
+                  {/* Top 3 Highlight Features + "+N more" Pop-up Trigger Hint */}
+                  <div className="mt-[clamp(0.6rem,1.4vh,1rem)] min-w-0 border-t border-[var(--border)] pt-[clamp(0.6rem,1.4vh,1rem)]">
+                    <ul className="space-y-[clamp(0.32rem,0.8vh,0.55rem)]">
                       {topFeatures.map((feat) => (
                         <li
                           key={feat}
-                          className="flex items-start gap-2 text-[clamp(0.69rem,1.02vw,0.78rem)] leading-snug text-[var(--ink)]/90"
+                          className="flex items-start gap-2 text-[clamp(0.72rem,1.04vw,0.82rem)] leading-snug text-[var(--ink)]/90"
                         >
                           <Check
                             className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent)]"
@@ -190,55 +193,15 @@ export default function MembershipPage() {
                       ))}
                     </ul>
 
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleSelectPlan(plan.plan_id);
-                      }}
-                      className="mt-2 inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-[var(--accent)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-                    >
+                    <div className="mt-3 flex items-center justify-between font-mono text-[10.5px] uppercase tracking-wider text-[var(--accent)]">
                       <span>
-                        {isExpanded
-                          ? 'Hide Full Details'
-                          : extraCount > 0
-                            ? `+${extraCount} more`
-                            : 'Full details'}
+                        {extraCount > 0 ? `+${extraCount} more perks` : 'View full plan'}
                       </span>
-                      <ChevronDown
-                        className={`h-3 w-3 transition-transform ${
-                          isExpanded ? 'rotate-180' : ''
-                        }`}
-                        aria-hidden="true"
-                      />
-                    </button>
-                  </div>
-
-                  {/* Card CTAs */}
-                  <div className="space-y-2">
-                    <Link
-                      to={`${ROUTES.JOIN}?planId=${plan.plan_id}`}
-                      onClick={(e) => e.stopPropagation()}
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--accent)] py-[clamp(0.48rem,1.05vh,0.72rem)] font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--accent-ink)] transition-transform hover:scale-[1.02]"
-                    >
-                      <span>Choose Plan</span>
-                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </Link>
-
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggleCompare(plan.plan_id);
-                      }}
-                      className={`inline-flex w-full items-center justify-center gap-2 rounded-full border py-[clamp(0.42rem,0.9vh,0.62rem)] font-mono text-[10.5px] uppercase tracking-wider transition-colors ${
-                        isCompared
-                          ? 'border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--accent)]'
-                          : 'border-[var(--border)] bg-[var(--bg)] text-[var(--ink-muted)] hover:text-[var(--ink)]'
-                      }`}
-                    >
-                      {isCompared ? 'In Comparison ✓' : '+ Compare Plan'}
-                    </button>
+                      <span className="inline-flex items-center gap-1">
+                        <span>Inspect</span>
+                        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </span>
+                    </div>
                   </div>
                 </article>
               </PixelCard>
@@ -247,33 +210,49 @@ export default function MembershipPage() {
         </div>
       )}
 
-      {/* Section 3: Expand-on-Select Plan Dossier Panel */}
-      <div ref={panelRef} className="scroll-mt-24">
-        <AnimatePresence mode="wait">
-          {expandedPlan && (() => {
-            const finalPrice = getDiscountedPrice(expandedPlan.price, expandedPlan.discount);
-            const perMonth = Math.round(finalPrice / expandedPlan.months);
-            const totalSavings = Math.max(0, Number(expandedPlan.price) - finalPrice);
-            const isCompared = compareIds.includes(expandedPlan.plan_id);
+      {/* Section 3: Pop-Over Plan Dossier Modal (Appears Above the 4 Plans) */}
+      <AnimatePresence>
+        {expandedPlan && (() => {
+          const finalPrice = getDiscountedPrice(expandedPlan.price, expandedPlan.discount);
+          const perMonth = Math.round(finalPrice / expandedPlan.months);
+          const totalSavings = Math.max(0, Number(expandedPlan.price) - finalPrice);
+          const isCompared = compareIds.includes(expandedPlan.plan_id);
 
-            return (
+          return (
+            <motion.div
+              key="plan-modal-backdrop"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              onClick={() => setExpandedPlanId(null)}
+              role="dialog"
+              aria-modal="true"
+              aria-label={`${expandedPlan.plan_name} full details`}
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+            >
               <motion.section
                 key={expandedPlan.plan_id}
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.25, ease: 'easeOut' }}
-                aria-label={`${expandedPlan.plan_name} full details`}
-                className="mt-8 rounded-[2rem] border-2 border-[var(--accent)] bg-[var(--surface-elevated)] p-6 shadow-2xl sm:p-8"
+                initial={{ opacity: 0, scale: 0.94, y: 18 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.96, y: 12 }}
+                transition={{ duration: 0.22, ease: 'easeOut' }}
+                onClick={(e) => e.stopPropagation()}
+                className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-[2rem] border-2 border-[var(--accent)] bg-[var(--surface-elevated)] p-6 shadow-2xl sm:p-8"
               >
                 <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--border)] pb-5">
                   <div>
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--accent-ink)]">
-                      <Sparkles className="h-3 w-3" aria-hidden="true" />
-                      <span>
-                        EXPANDED PLAN DOSSIER // {expandedPlan.badge}
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--accent-ink)]">
+                        <Sparkles className="h-3 w-3" aria-hidden="true" />
+                        <span>EXPANDED PLAN DOSSIER // {expandedPlan.badge}</span>
                       </span>
-                    </span>
+                      {expandedPlan.discount > 0 && (
+                        <span className="rounded-full border border-[var(--accent)]/40 bg-[var(--accent)]/10 px-3 py-1 font-mono text-[10px] font-bold uppercase text-[var(--accent)]">
+                          -{expandedPlan.discount}% OFF
+                        </span>
+                      )}
+                    </div>
                     <h2 className="mt-3 font-display text-4xl uppercase tracking-wide sm:text-5xl">
                       {expandedPlan.plan_name}
                     </h2>
@@ -293,7 +272,7 @@ export default function MembershipPage() {
                   </button>
                 </div>
 
-                <div className="mt-6 grid gap-8 lg:grid-cols-12">
+                <div className="mt-6 grid gap-6 lg:grid-cols-12">
                   {/* Complete Feature List */}
                   <div className="lg:col-span-7">
                     <h3 className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--accent)]">
@@ -363,7 +342,7 @@ export default function MembershipPage() {
                         to={`${ROUTES.JOIN}?planId=${expandedPlan.plan_id}`}
                         className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--accent)] py-3 font-mono text-xs font-bold uppercase tracking-wider text-[var(--accent-ink)] transition-transform hover:scale-[1.02]"
                       >
-                        <span>Enroll with {expandedPlan.plan_name}</span>
+                        <span>Choose &amp; Enroll</span>
                         <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                       </Link>
                       <button
@@ -375,16 +354,16 @@ export default function MembershipPage() {
                             : 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--accent)]'
                         }`}
                       >
-                        {isCompared ? 'In Comparison Matrix ✓' : '+ Add to Comparison Matrix'}
+                        {isCompared ? 'In Comparison Matrix ✓' : '+ Compare Plan'}
                       </button>
                     </div>
                   </div>
                 </div>
               </motion.section>
-            );
-          })()}
-        </AnimatePresence>
-      </div>
+            </motion.div>
+          );
+        })()}
+      </AnimatePresence>
 
       {/* Side-by-Side Comparison Matrix (Up to 3 Plans) */}
       <section className="mt-10 rounded-[2rem] border border-[var(--border-strong)] bg-[var(--surface)] p-6 sm:p-8">
@@ -412,8 +391,8 @@ export default function MembershipPage() {
 
         {comparedPlans.length === 0 ? (
           <p className="mt-6 text-sm text-[var(--ink-muted)]">
-            Click “+ Compare Plan” on up to 3 cards above to compare pricing, discounts, and
-            included coaching features.
+            Click any plan card above and choose “+ Compare Plan” to compare pricing, discounts,
+            and included coaching features.
           </p>
         ) : (
           <div className="mt-6 overflow-x-auto">
