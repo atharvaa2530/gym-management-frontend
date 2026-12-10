@@ -5,12 +5,14 @@ import { PATH_NODES, PORTAL_NAV_ITEMS, PRIMARY_NAV_ITEMS, ROUTES } from '../util
 export default function Footer() {
   const { pathname } = useLocation();
   const isMembershipPage = pathname === ROUTES.MEMBERSHIP;
+  const hidePathBanner =
+    isMembershipPage || pathname.startsWith(ROUTES.TRAINERS);
 
   return (
     <footer className="relative overflow-hidden border-t border-[var(--border)] bg-[var(--surface)] pt-14 text-[var(--ink)]">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Signature Training Path Banner */}
-        {!isMembershipPage && (
+        {!hidePathBanner && (
         <div className="mb-14 flex flex-col justify-between gap-6 rounded-3xl border border-[var(--border-strong)] bg-[var(--bg)] p-6 sm:p-8 lg:flex-row lg:items-center">
           <div>
             <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[var(--accent)]">
