@@ -100,7 +100,7 @@ export default function TrainersPage() {
             <div className="flex items-center gap-2.5">
               <span className="h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden="true" />
               <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--accent)]">
-                3D SPECIALIST RING // DRAG TO ROTATE
+                Trainers
               </span>
             </div>
 
