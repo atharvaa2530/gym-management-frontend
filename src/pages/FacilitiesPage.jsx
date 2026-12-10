@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle2, Expand, Wrench, X } from 'lucide-react';
+import { CheckCircle2, Wrench, X } from 'lucide-react';
+import ArcList from '../components/ArcList';
 import { EmptyState, LoadingState } from '../components/StateFeedback';
 import { useForgeData } from '../context/ForgeContext';
 import { FLOOR_GALLERY_ZONES } from '../data';
@@ -8,10 +9,33 @@ import { ROUTES } from '../utils/routes';
 
 export default function FacilitiesPage() {
   const { equipment, apiLoading, refreshClubData } = useForgeData();
+  const [activeZoneIdx, setActiveZoneIdx] = useState(0);
   const [typeFilter, setTypeFilter] = useState('All');
   const [lightboxItem, setLightboxItem] = useState(null);
 
   const types = ['All', ...Array.from(new Set(equipment.map((e) => e.type)))];
+
+  const zoneItems = useMemo(() => {
+    const workingTotal = equipment.filter((e) => e.status === 'working').length;
+    return FLOOR_GALLERY_ZONES.map((zone) => {
+      const keywords = zone.name
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .split(/\s+/)
+        .filter((w) => w.length > 3);
+      const matched = equipment.filter((item) => {
+        const hay = `${item.floor_area || ''} ${item.type || ''}`.toLowerCase();
+        return keywords.some((kw) => hay.includes(kw));
+      });
+      const workingMatched = matched.filter((e) => e.status === 'working').length;
+      const stationSummary = matched.length
+        ? `${workingMatched}/${matched.length} Zone Stations Online`
+        : equipment.length
+          ? `${workingTotal}/${equipment.length} Club Stations Online`
+          : '';
+      return { ...zone, stationSummary };
+    });
+  }, [equipment]);
 
   const filteredEquipment = useMemo(() => {
     return equipment.filter((e) => typeFilter === 'All' || e.type === typeFilter);
@@ -32,46 +56,21 @@ export default function FacilitiesPage() {
         </p>
       </div>
 
-      {/* 6 Floor Zones Editorial Gallery */}
-      <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {FLOOR_GALLERY_ZONES.map((zone) => (
-          <article
-            key={zone.id}
-            className="group overflow-hidden rounded-[2rem] border border-[var(--border-strong)] bg-[var(--surface)] transition-colors hover:border-[var(--accent)]"
-          >
-            <button
-              type="button"
-              onClick={() =>
-                setLightboxItem({
-                  title: zone.name,
-                  subtitle: `${zone.tag} • ${zone.capacity}`,
-                  photo: zone.photo,
-                  description: zone.description,
-                })
-              }
-              className="relative block h-64 w-full overflow-hidden text-left"
-              aria-label={`Inspect ${zone.name} photo`}
-            >
-              <img
-                src={zone.photo}
-                alt={zone.name}
-                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0E0F0D] via-transparent to-transparent" />
-              <div className="absolute left-4 top-4 rounded-full bg-[#0E0F0D]/80 px-3 py-1 font-mono text-[10px] uppercase tracking-widest text-[var(--accent)]">
-                {zone.tag}
-              </div>
-              <div className="absolute bottom-4 right-4 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-[#0E0F0D]/80 px-3 py-1 font-mono text-[10px] text-[#F4F1E8]">
-                <Expand className="h-3 w-3 text-[var(--accent)]" />
-                <span>{zone.capacity}</span>
-              </div>
-            </button>
-            <div className="p-6">
-              <h2 className="font-display text-3xl uppercase tracking-wide">{zone.name}</h2>
-              <p className="mt-2 text-sm text-[var(--ink-muted)]">{zone.description}</p>
-            </div>
-          </article>
-        ))}
+      {/* 6 Floor Zones Interactive Arc Showcase */}
+      <div className="mt-10">
+        <ArcList
+          items={zoneItems}
+          activeIndex={activeZoneIdx}
+          onSelect={setActiveZoneIdx}
+          onInspect={(zone) =>
+            setLightboxItem({
+              title: zone.name,
+              subtitle: `${zone.tag} • ${zone.capacity}`,
+              photo: zone.photo,
+              description: zone.description,
+            })
+          }
+        />
       </div>
 
       {/* Equipment Inventory */}
