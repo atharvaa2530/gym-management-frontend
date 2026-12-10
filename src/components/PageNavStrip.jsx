@@ -16,6 +16,9 @@ export default function PageNavStrip() {
 
   if (pathname === ROUTES.HOME) return null;
 
+  const isMemberPortal =
+    pathname === ROUTES.MEMBER_DASHBOARD || pathname === ROUTES.AUTH;
+
   const currentIdx = WING_ORDER.findIndex((item) =>
     item.end ? pathname === item.to : pathname.startsWith(item.to)
   );
@@ -37,6 +40,7 @@ export default function PageNavStrip() {
           <span className="font-bold text-[var(--accent)]">{current.label}</span>
         </div>
 
+        {!isMemberPortal && (
         <div className="flex items-center gap-2 font-mono text-[11px] uppercase">
           <Link
             to={prevWing.to}
@@ -53,6 +57,7 @@ export default function PageNavStrip() {
             <ChevronRight className="h-3.5 w-3.5" />
           </Link>
         </div>
+        )}
       </div>
     </div>
   );
