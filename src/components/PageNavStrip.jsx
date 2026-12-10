@@ -8,7 +8,7 @@ const WING_ORDER = [
   { label: 'Join', to: ROUTES.JOIN },
   { label: 'Find My Path', to: ROUTES.FIND_MY_PATH },
   { label: 'Member Portal', to: ROUTES.MEMBER_DASHBOARD },
-  { label: 'Staff Portal', to: ROUTES.ADMIN_DASHBOARD },
+  { label: 'Trainer Portal', to: ROUTES.ADMIN_DASHBOARD },
 ];
 
 export default function PageNavStrip() {
@@ -16,8 +16,10 @@ export default function PageNavStrip() {
 
   if (pathname === ROUTES.HOME) return null;
 
-  const isMemberPortal =
-    pathname === ROUTES.MEMBER_DASHBOARD || pathname === ROUTES.AUTH;
+  const isPortalPage =
+    pathname === ROUTES.MEMBER_DASHBOARD ||
+    pathname === ROUTES.AUTH ||
+    pathname === ROUTES.ADMIN_DASHBOARD;
 
   const currentIdx = WING_ORDER.findIndex((item) =>
     item.end ? pathname === item.to : pathname.startsWith(item.to)
@@ -40,7 +42,7 @@ export default function PageNavStrip() {
           <span className="font-bold text-[var(--accent)]">{current.label}</span>
         </div>
 
-        {!isMemberPortal && (
+        {!isPortalPage && (
         <div className="flex items-center gap-2 font-mono text-[11px] uppercase">
           <Link
             to={prevWing.to}

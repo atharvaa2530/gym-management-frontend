@@ -34,10 +34,10 @@ export const PORTAL_NAV_ITEMS = [
     tag: 'MEMBER',
   },
   {
-    label: 'Staff Portal',
+    label: 'Trainer Portal',
     sub: 'Trainers, Dietitians, Reception & Staff',
     to: ROUTES.ADMIN_DASHBOARD,
-    tag: 'STAFF',
+    tag: 'TRAINER',
   },
 ];
 

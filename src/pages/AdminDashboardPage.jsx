@@ -1,14 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import {
   CheckCircle2,
-  ClipboardList,
-  CreditCard,
-  Download,
-  LogOut,
   Pencil,
   Plus,
-  RotateCcw,
   Search,
   Trash2,
   Utensils,
@@ -28,9 +22,7 @@ import {
   YAxis,
 } from 'recharts';
 import { useForgeData } from '../context/ForgeContext';
-import { downloadCSV } from '../utils/export';
 import { formatINR, getTodayISO } from '../utils/formatters';
-import { ROUTES } from '../utils/routes';
 
 export default function AdminDashboardPage() {
   const {
@@ -50,11 +42,8 @@ export default function AdminDashboardPage() {
     setEquipment,
     trainers,
     workoutPlans,
-    staffAccounts,
     demoAuth,
-    setDemoAuth,
     assignDietToMember,
-    resetAllDemoData,
   } = useForgeData();
 
   const staffUser = demoAuth.staffUser;
@@ -98,11 +87,6 @@ export default function AdminDashboardPage() {
     () => equipment.filter((e) => e.status !== 'working'),
     [equipment]
   );
-
-  const signInStaff = (account) => {
-    setDemoAuth((prev) => ({ ...prev, staffUser: account }));
-    setTab(account.defaultTab || 'members');
-  };
 
   // Staff Team Login Gate (Trainers, Reception Staff, Dietitians, Other Staff)
   if (!staffUser) {
@@ -258,68 +242,6 @@ export default function AdminDashboardPage() {
             </h1>
           </div>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            to={ROUTES.PAYMENTS}
-            className="inline-flex items-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-2.5 font-mono text-xs uppercase text-[var(--ink)] hover:border-[var(--accent)]"
-          >
-            <CreditCard className="h-4 w-4 text-[var(--accent)]" />
-            <span>Payment Desk</span>
-          </Link>
-
-          <button
-            type="button"
-            onClick={() => downloadCSV(`forge-house-${tab}.csv`, currentRows)}
-            className="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-4 py-2.5 font-mono text-xs font-bold uppercase text-[var(--accent-ink)]"
-          >
-            <Download className="h-4 w-4" />
-            <span>Export CSV</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={resetAllDemoData}
-            className="inline-flex items-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-2.5 font-mono text-xs uppercase text-[var(--ink)] hover:border-amber-400"
-          >
-            <RotateCcw className="h-4 w-4 text-amber-300" />
-            <span>Reset Demo</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setDemoAuth((prev) => ({ ...prev, staffUser: null }))}
-            className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] px-4 py-2.5 font-mono text-xs uppercase text-[var(--ink-muted)]"
-          >
-            <LogOut className="h-4 w-4" />
-            <span>Sign Out</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Quick Staff Role Switcher */}
-      <div className="mt-5 flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3">
-        <span className="inline-flex items-center gap-1.5 px-2 font-mono text-[11px] uppercase text-[var(--ink-muted)]">
-          <ClipboardList className="h-3.5 w-3.5 text-[var(--accent)]" />
-          Switch Role View:
-        </span>
-        {staffAccounts.map((acc) => {
-          const active = staffUser.staff_id === acc.staff_id;
-          return (
-            <button
-              key={acc.staff_id}
-              type="button"
-              onClick={() => signInStaff(acc)}
-              className={`rounded-full px-3.5 py-1.5 font-mono text-[11px] uppercase transition-colors ${
-                active
-                  ? 'bg-[var(--accent)] font-bold text-[var(--accent-ink)]'
-                  : 'border border-[var(--border)] bg-[var(--bg)] text-[var(--ink-muted)] hover:text-[var(--ink)]'
-              }`}
-            >
-              {acc.roleLabel}
-            </button>
-          );
-        })}
       </div>
 
       {/* KPI Cards */}

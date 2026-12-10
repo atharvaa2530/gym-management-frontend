@@ -447,7 +447,7 @@ export default function HomePage() {
             >
               <div>
                 <p className="font-mono text-[11px] uppercase text-[var(--accent)]">TEAM LOGIN</p>
-                <p className="font-display text-2xl uppercase">STAFF PORTAL</p>
+                <p className="font-display text-2xl uppercase">TRAINER PORTAL</p>
               </div>
               <ShieldCheck className="h-5 w-5 text-[var(--accent)]" />
             </Link>
