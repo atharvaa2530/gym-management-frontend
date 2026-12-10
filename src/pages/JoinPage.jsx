@@ -203,9 +203,9 @@ export default function JoinPage() {
             videoUrl="/videos/join-athlete.mp4"
             posterUrl="/images/gym-04.jpg"
             showUserInfo={false}
-            holo={0.55}
-            glare={0.42}
-            tiltStrength={8}
+            holo={0.14}
+            glare={0.16}
+            tiltStrength={6}
             parallax={8}
             radius={24}
             theme={theme === 'light' ? 'light' : 'dark'}

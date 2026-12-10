@@ -236,9 +236,9 @@ export default function TrainersPage() {
                   status={`${category} • ${coach.experience_years} Yrs Exp`}
                   statusColor={dotColor}
                   contactText="Dossier"
-                  holo={0.65}
-                  glare={0.45}
-                  tiltStrength={10}
+                  holo={0.28}
+                  glare={0.22}
+                  tiltStrength={9}
                   parallax={8}
                   radius={20}
                   theme={theme === 'light' ? 'light' : 'dark'}

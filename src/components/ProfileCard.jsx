@@ -42,7 +42,7 @@ const FOILS = {
   dark: {
     '--pc-blend': 'color-dodge',
     '--pc-holo-filter': 'hue-rotate(0deg)',
-    '--pc-sheen': 'rgba(212, 255, 63, 0.18)',
+    '--pc-sheen': 'rgba(212, 255, 63, 0.08)',
   },
   light: {
     '--pc-blend': 'multiply',
@@ -87,8 +87,8 @@ const ProfileCard = ({
   theme = 'dark',
   backdropColor,
   radius = 20,
-  holo = 0.65,
-  glare = 0.42,
+  holo = 0.25,
+  glare = 0.22,
   enableTilt = true,
   tiltStrength = 10,
   parallax = 8,
