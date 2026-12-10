@@ -124,6 +124,14 @@ export default function Footer() {
                   Find My Path Quiz
                 </Link>
               </li>
+              <li>
+                <Link
+                  to={ROUTES.PAYMENTS}
+                  className="text-[var(--ink)]/85 transition-colors hover:text-[var(--accent)]"
+                >
+                  Payments &amp; Receipts
+                </Link>
+              </li>
               {PORTAL_NAV_ITEMS.map((portal) => (
                 <li key={portal.to}>
                   <Link

@@ -4,6 +4,7 @@ import { motion } from 'motion/react';
 import { ArrowRight, Calendar, Dumbbell, Sparkles, Target, UserCheck } from 'lucide-react';
 import { useForgeData } from '../context/ForgeContext';
 import { ROUTES } from '../utils/routes';
+import { EmptyState, LoadingState } from './StateFeedback';
 
 const GOAL_OPTIONS = [
   { id: 'Strength', label: 'Raw Strength', code: 'STR-01', planId: 2 },
@@ -14,9 +15,31 @@ const GOAL_OPTIONS = [
 ];
 
 export default function TrainingPathWidget({ compact = false }) {
-  const { workoutPlans, trainers, trainerSchedule, membershipPlans, setSavedPath } =
-    useForgeData();
+  const {
+    workoutPlans,
+    trainers,
+    trainerSchedule,
+    membershipPlans,
+    setSavedPath,
+    apiLoading,
+    refreshClubData,
+  } = useForgeData();
   const [selectedGoal, setSelectedGoal] = useState(GOAL_OPTIONS[0].id);
+
+  if (apiLoading && workoutPlans.length === 0) {
+    return <LoadingState label="Loading Training Path Engine..." />;
+  }
+
+  if (workoutPlans.length === 0 && trainers.length === 0) {
+    return (
+      <EmptyState
+        title="Training Path Unavailable"
+        description="No workout blocks or coaches are loaded yet. Connect your backend API or enable seed data in .env."
+        actionLabel="Retry Sync"
+        onAction={() => refreshClubData()}
+      />
+    );
+  }
 
   const goalMeta = GOAL_OPTIONS.find((g) => g.id === selectedGoal) || GOAL_OPTIONS[0];
   const matchedWorkout =
@@ -27,7 +50,9 @@ export default function TrainingPathWidget({ compact = false }) {
     trainerSchedule.find((s) => s.trainer_id === matchedTrainer?.trainer_id) ||
     trainerSchedule[0];
   const matchedMembership =
-    membershipPlans.find((p) => p.plan_id === goalMeta.planId) || membershipPlans[1];
+    membershipPlans.find((p) => p.plan_id === goalMeta.planId) ||
+    membershipPlans[1] ||
+    membershipPlans[0];
 
   const nodes = [
     {
@@ -40,22 +65,24 @@ export default function TrainingPathWidget({ compact = false }) {
     {
       step: '02',
       label: 'Plan',
-      title: matchedWorkout?.title,
-      detail: `${matchedMembership?.plan_name} • ${matchedWorkout?.days_per_week}d/wk`,
+      title: matchedWorkout?.title || 'Custom Training Block',
+      detail: `${matchedMembership?.plan_name || 'Membership Tier'} • ${matchedWorkout?.days_per_week || 4}d/wk`,
       icon: Dumbbell,
     },
     {
       step: '03',
       label: 'Trainer',
-      title: matchedTrainer?.trainer_name,
-      detail: matchedTrainer?.specialization,
+      title: matchedTrainer?.trainer_name || 'Coach Assigned On Floor',
+      detail: matchedTrainer?.specialization || 'Specialist Coaching',
       icon: UserCheck,
     },
     {
       step: '04',
       label: 'Schedule',
-      title: `${matchedShift?.work_day} ${matchedShift?.shift_start}`,
-      detail: `${matchedShift?.floor_area} (${matchedShift?.shift_start}–${matchedShift?.shift_end})`,
+      title: matchedShift ? `${matchedShift.work_day} ${matchedShift.shift_start}` : 'Flexible Floor Hours',
+      detail: matchedShift
+        ? `${matchedShift.floor_area} (${matchedShift.shift_start}–${matchedShift.shift_end})`
+        : '05:00 – 23:00 Daily',
       icon: Calendar,
     },
   ];

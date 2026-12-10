@@ -52,12 +52,30 @@ export function downloadEventICS(eventItem, trainerName) {
   URL.revokeObjectURL(url);
 }
 
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export function downloadPaymentReceipt({ payment, member, plan }) {
+  const safeId = escapeHtml(payment.payment_id);
+  const safeDate = escapeHtml(payment.pay_date);
+  const safeMember = escapeHtml(member?.full_name || 'Demo Member');
+  const safeMemberId = escapeHtml(payment.member_id);
+  const safePlan = escapeHtml(plan?.plan_name || 'Membership');
+  const safeMode = escapeHtml(payment.pay_mode);
+  const safeStatus = escapeHtml(String(payment.status || '').toUpperCase());
+  const safeAmount = escapeHtml(Number(payment.amount || 0).toLocaleString('en-IN'));
+
   const html = `<!doctype html>
 <html>
 <head>
 <meta charset="utf-8" />
-<title>FORGE HOUSE Receipt #${payment.payment_id}</title>
+<title>FORGE HOUSE Receipt #${safeId}</title>
 <style>
   body { font-family: system-ui, sans-serif; background: #0E0F0D; color: #F4F1E8; padding: 40px; }
   .card { max-width: 560px; margin: 0 auto; border: 1px solid #333; border-radius: 20px; padding: 32px; background: #161814; }
@@ -70,17 +88,17 @@ export function downloadPaymentReceipt({ payment, member, plan }) {
 </head>
 <body>
   <div class="card">
-    <span class="badge">FORGE HOUSE // DEMO RECEIPT</span>
-    <h1>Payment #${payment.payment_id}</h1>
-    <p style="color:#A6A296;margin:0;">Issued ${payment.pay_date}</p>
+    <span class="badge">FORGE HOUSE // RECEIPT</span>
+    <h1>Payment #${safeId}</h1>
+    <p style="color:#A6A296;margin:0;">Issued ${safeDate}</p>
     <table>
-      <tr><td>Member</td><td>${member?.full_name || 'Demo Member'} (#${payment.member_id})</td></tr>
-      <tr><td>Plan</td><td>${plan?.plan_name || 'Membership'}</td></tr>
-      <tr><td>Mode</td><td>${payment.pay_mode}</td></tr>
-      <tr><td>Status</td><td>${payment.status.toUpperCase()}</td></tr>
-      <tr><td>Total Paid</td><td style="color:#D4FF3F;">INR ${Number(payment.amount).toLocaleString('en-IN')}</td></tr>
+      <tr><td>Member</td><td>${safeMember} (#${safeMemberId})</td></tr>
+      <tr><td>Plan</td><td>${safePlan}</td></tr>
+      <tr><td>Mode</td><td>${safeMode}</td></tr>
+      <tr><td>Status</td><td>${safeStatus}</td></tr>
+      <tr><td>Total Paid</td><td style="color:#D4FF3F;">INR ${safeAmount}</td></tr>
     </table>
-    <p style="margin-top:24px;font-size:12px;color:#A6A296;">Demo receipt generated locally by FORGE HOUSE client app. No real financial details stored.</p>
+    <p style="margin-top:24px;font-size:12px;color:#A6A296;">Receipt generated locally by FORGE HOUSE client app. No real financial details stored.</p>
   </div>
 </body>
 </html>`;

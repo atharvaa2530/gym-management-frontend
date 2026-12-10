@@ -1,12 +1,22 @@
 import { useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { motion } from 'motion/react';
+import Footer from '../components/Footer';
 import Navbar from '../components/Navbar';
 import PageNavStrip from '../components/PageNavStrip';
-import Footer from '../components/Footer';
+import { ApiStatusBanner } from '../components/StateFeedback';
+import { useForgeData } from '../context/ForgeContext';
 
 export default function MainLayout() {
   const { pathname } = useLocation();
+  const {
+    isSeedMode,
+    apiLoading,
+    apiError,
+    sessionExpired,
+    dismissSessionExpired,
+    refreshClubData,
+  } = useForgeData();
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -18,6 +28,14 @@ export default function MainLayout() {
         Skip to main content
       </a>
       <Navbar />
+      <ApiStatusBanner
+        isSeedMode={isSeedMode}
+        loading={apiLoading}
+        error={apiError}
+        sessionExpired={sessionExpired}
+        onRetry={() => refreshClubData()}
+        onDismissSession={dismissSessionExpired}
+      />
       <PageNavStrip />
       <main id="main-content" className="flex-1">
         <motion.div

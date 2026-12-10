@@ -8,6 +8,7 @@ import {
   RotateCcw,
   ShieldAlert,
 } from 'lucide-react';
+import { EmptyState, LoadingState } from '../components/StateFeedback';
 import { useForgeData } from '../context/ForgeContext';
 import { downloadPaymentReceipt } from '../utils/export';
 import { formatINR, getDiscountedPrice, getTodayISO } from '../utils/formatters';
@@ -33,6 +34,8 @@ export default function JoinPage() {
     setJoinDraft,
     resetJoinDraft,
     enrollNewMember,
+    apiLoading,
+    refreshClubData,
   } = useForgeData();
 
   const urlPlanId = searchParams.get('planId');
@@ -45,6 +48,7 @@ export default function JoinPage() {
     ...(urlGoal ? { goal: urlGoal } : {}),
   }));
   const [errors, setErrors] = useState({});
+  const [submitError, setSubmitError] = useState('');
   const [completedReceipt, setCompletedReceipt] = useState(null);
   const [showResumeBanner, setShowResumeBanner] = useState(
     Boolean(joinDraft && (joinDraft.full_name || joinDraft.email_id || joinDraft.step > 1))
@@ -59,8 +63,11 @@ export default function JoinPage() {
 
   const selectedPlan =
     membershipPlans.find((p) => p.plan_id === Number(form.plan_id)) ||
-    membershipPlans[1];
-  const payable = getDiscountedPrice(selectedPlan?.price, selectedPlan?.discount);
+    membershipPlans[1] ||
+    membershipPlans[0];
+  const payable = selectedPlan
+    ? getDiscountedPrice(selectedPlan.price, selectedPlan.discount)
+    : 0;
 
   const validateStep = (stepNumber) => {
     const nextErrors = {};
@@ -91,8 +98,13 @@ export default function JoinPage() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    setSubmitError('');
     if (!validateStep(1) || !validateStep(2)) return;
     const result = enrollNewMember(form);
+    if (!result?.ok) {
+      setSubmitError(result?.message || 'Unable to submit enrollment right now.');
+      return;
+    }
     setCompletedReceipt(result);
     setShowResumeBanner(false);
   };
@@ -102,7 +114,29 @@ export default function JoinPage() {
     setForm({ ...EMPTY_FORM });
     setShowResumeBanner(false);
     setErrors({});
+    setSubmitError('');
   };
+
+  if (apiLoading && membershipPlans.length === 0) {
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
+        <LoadingState label="Loading membership plans..." />
+      </div>
+    );
+  }
+
+  if (membershipPlans.length === 0) {
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
+        <EmptyState
+          title="Enrollment Unavailable"
+          description="No membership plans are loaded yet. Connect your backend API or enable seed data to enroll."
+          actionLabel="Retry Loading Plans"
+          onAction={() => refreshClubData()}
+        />
+      </div>
+    );
+  }
 
   if (completedReceipt) {
     return (
@@ -230,6 +264,14 @@ export default function JoinPage() {
             onSubmit={handleSubmit}
             className="rounded-[2rem] border border-[var(--border-strong)] bg-[var(--surface)] p-6 sm:p-8"
           >
+            {submitError && (
+              <div
+                role="alert"
+                className="mb-5 rounded-2xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-300"
+              >
+                {submitError}
+              </div>
+            )}
             {form.step === 1 && (
               <div className="space-y-5">
                 <h2 className="font-display text-3xl uppercase">01 // ATHLETE DETAILS</h2>

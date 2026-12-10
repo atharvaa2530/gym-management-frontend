@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Heart, Search } from 'lucide-react';
+import { EmptyState, LoadingState } from '../components/StateFeedback';
 import { useForgeData } from '../context/ForgeContext';
 
 export default function TrainersPage() {
-  const { trainers, favourites, toggleFavouriteTrainer } = useForgeData();
+  const { trainers, favourites, toggleFavouriteTrainer, apiLoading, refreshClubData } =
+    useForgeData();
   const [search, setSearch] = useState('');
   const [specialty, setSpecialty] = useState('All');
 
@@ -16,6 +18,7 @@ export default function TrainersPage() {
     'Endurance',
     'Bodybuilding',
     'Olympic',
+    'Dietitian',
   ];
 
   const filtered = useMemo(() => {
@@ -82,7 +85,31 @@ export default function TrainersPage() {
       </div>
 
       {/* Trainers Grid */}
-      <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      {apiLoading && trainers.length === 0 ? (
+        <div className="mt-8">
+          <LoadingState label="Loading coaching roster..." />
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="mt-8">
+          <EmptyState
+            title="No Coaches Found"
+            description={
+              trainers.length === 0
+                ? 'No coaches are currently loaded. Connect your backend API or enable seed data.'
+                : 'No coaches matched your search or specialty filter.'
+            }
+            actionLabel={trainers.length === 0 ? 'Retry Sync' : 'Clear Filters'}
+            onAction={() => {
+              if (trainers.length === 0) refreshClubData();
+              else {
+                setSearch('');
+                setSpecialty('All');
+              }
+            }}
+          />
+        </div>
+      ) : (
+        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {filtered.map((coach) => {
           const isFav = favourites.trainers.includes(coach.trainer_id);
           return (
@@ -149,7 +176,8 @@ export default function TrainersPage() {
             </article>
           );
         })}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

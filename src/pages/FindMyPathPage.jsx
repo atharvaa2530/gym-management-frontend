@@ -11,6 +11,7 @@ import {
   Sparkles,
   Utensils,
 } from 'lucide-react';
+import { EmptyState, LoadingState } from '../components/StateFeedback';
 import { useForgeData } from '../context/ForgeContext';
 import { formatINR, getDiscountedPrice } from '../utils/formatters';
 import { ROUTES } from '../utils/routes';
@@ -69,6 +70,8 @@ export default function FindMyPathPage() {
     membershipPlans,
     trainerSchedule,
     setSavedPath,
+    apiLoading,
+    refreshClubData,
   } = useForgeData();
 
   const [stepIndex, setStepIndex] = useState(0);
@@ -93,14 +96,15 @@ export default function FindMyPathPage() {
 
     const plan =
       membershipPlans.find((p) => String(p.months) === answers.commitment) ||
-      membershipPlans[1];
+      membershipPlans[1] ||
+      membershipPlans[0];
 
     const diet =
       answers.nutrition === 'surplus'
         ? dietPlans.find((d) => d.calories >= 2800) || dietPlans[0]
         : answers.nutrition === 'cut'
-          ? dietPlans.find((d) => d.calories <= 1900) || dietPlans[2]
-          : dietPlans.find((d) => d.goal === answers.goal) || dietPlans[1];
+          ? dietPlans.find((d) => d.calories <= 1900) || dietPlans[2] || dietPlans[0]
+          : dietPlans.find((d) => d.goal === answers.goal) || dietPlans[1] || dietPlans[0];
 
     const shifts = trainerSchedule.filter((s) => s.trainer_id === trainer?.trainer_id);
 
@@ -125,6 +129,27 @@ export default function FindMyPathPage() {
       });
     }
   };
+
+  if (apiLoading && workoutPlans.length === 0 && membershipPlans.length === 0) {
+    return (
+      <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+        <LoadingState label="Loading diagnostic engine data..." />
+      </div>
+    );
+  }
+
+  if (workoutPlans.length === 0 && membershipPlans.length === 0) {
+    return (
+      <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+        <EmptyState
+          title="Training Path Data Unavailable"
+          description="No workout blocks or membership tiers are loaded yet. Connect your backend API or enable seed data in .env."
+          actionLabel="Retry Loading Data"
+          onAction={() => refreshClubData()}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">

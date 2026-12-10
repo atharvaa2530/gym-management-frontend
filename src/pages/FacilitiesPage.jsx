@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, Expand, Wrench, X } from 'lucide-react';
+import { EmptyState, LoadingState } from '../components/StateFeedback';
 import { useForgeData } from '../context/ForgeContext';
 import { FLOOR_GALLERY_ZONES } from '../data';
 import { ROUTES } from '../utils/routes';
 
 export default function FacilitiesPage() {
-  const { equipment } = useForgeData();
+  const { equipment, apiLoading, refreshClubData } = useForgeData();
   const [typeFilter, setTypeFilter] = useState('All');
   const [lightboxItem, setLightboxItem] = useState(null);
 
@@ -101,7 +102,24 @@ export default function FacilitiesPage() {
           </div>
         </div>
 
-        <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        {apiLoading && equipment.length === 0 ? (
+          <div className="mt-6">
+            <LoadingState label="Loading equipment readiness..." />
+          </div>
+        ) : filteredEquipment.length === 0 ? (
+          <div className="mt-6">
+            <EmptyState
+              title="No Equipment Records"
+              description="No equipment stations were returned for the selected filter."
+              actionLabel={equipment.length === 0 ? 'Retry Sync' : 'Show All Stations'}
+              onAction={() => {
+                if (equipment.length === 0) refreshClubData();
+                else setTypeFilter('All');
+              }}
+            />
+          </div>
+        ) : (
+          <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {filteredEquipment.map((item) => {
             const isWorking = item.status === 'working';
             return (
@@ -153,7 +171,8 @@ export default function FacilitiesPage() {
               </article>
             );
           })}
-        </div>
+          </div>
+        )}
       </section>
 
       {/* Lightbox Modal */}

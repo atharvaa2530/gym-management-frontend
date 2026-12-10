@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, CalendarPlus, MapPin, Users } from 'lucide-react';
+import { EmptyState, LoadingState } from '../components/StateFeedback';
 import { useForgeData } from '../context/ForgeContext';
 import { downloadEventICS } from '../utils/export';
 import { formatINR } from '../utils/formatters';
 
 export default function EventsPage() {
-  const { events, trainers } = useForgeData();
+  const { events, trainers, apiLoading, refreshClubData } = useForgeData();
 
   const getTrainer = (id) => trainers.find((t) => t.trainer_id === id);
 
@@ -24,7 +25,21 @@ export default function EventsPage() {
         </p>
       </div>
 
-      <div className="mt-10 grid gap-6 md:grid-cols-2">
+      {apiLoading && events.length === 0 ? (
+        <div className="mt-10">
+          <LoadingState label="Loading club events..." />
+        </div>
+      ) : events.length === 0 ? (
+        <div className="mt-10">
+          <EmptyState
+            title="No Events Scheduled"
+            description="No upcoming meets or conditioning clinics were returned. Check back soon or sync with the backend API."
+            actionLabel="Refresh Events"
+            onAction={() => refreshClubData()}
+          />
+        </div>
+      ) : (
+        <div className="mt-10 grid gap-6 md:grid-cols-2">
         {events.map((ev) => {
           const coach = getTrainer(ev.trainer_id);
           const seatsLeft = Math.max(0, ev.max_people - ev.registered_count);
@@ -108,7 +123,8 @@ export default function EventsPage() {
             </article>
           );
         })}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

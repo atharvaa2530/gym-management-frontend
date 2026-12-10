@@ -10,6 +10,8 @@ export const ROUTES = {
   FACILITIES: '/facilities',
   JOIN: '/join',
   FIND_MY_PATH: '/find-my-path',
+  AUTH: '/auth',
+  PAYMENTS: '/payments',
   MEMBER_DASHBOARD: '/member',
   ADMIN_DASHBOARD: '/admin',
 };
@@ -22,11 +24,22 @@ export const PRIMARY_NAV_ITEMS = [
   { label: 'Schedule', to: ROUTES.SCHEDULE },
   { label: 'Events', to: ROUTES.EVENTS },
   { label: 'Facilities', to: ROUTES.FACILITIES },
+  { label: 'Payments', to: ROUTES.PAYMENTS },
 ];
 
 export const PORTAL_NAV_ITEMS = [
-  { label: 'Member Portal', to: ROUTES.MEMBER_DASHBOARD, tag: 'DEMO' },
-  { label: 'Admin Portal', to: ROUTES.ADMIN_DASHBOARD, tag: 'STAFF' },
+  {
+    label: 'Member Portal',
+    sub: 'Athletes & Subscribers',
+    to: ROUTES.MEMBER_DASHBOARD,
+    tag: 'MEMBER',
+  },
+  {
+    label: 'Staff Portal',
+    sub: 'Trainers, Dietitians, Reception & Staff',
+    to: ROUTES.ADMIN_DASHBOARD,
+    tag: 'STAFF',
+  },
 ];
 
 export const PATH_NODES = [

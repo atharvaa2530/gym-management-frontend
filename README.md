@@ -14,8 +14,9 @@ A multi-page gym management web application built with **React, Vite, Tailwind C
   - `/facilities` — 6-Zone Photo Gallery with Lightbox & Live Equipment Readiness (`equipment`)
   - `/join` — 3-Step Validated Enrollment Form with Auto-Saved Draft Recovery
   - `/find-my-path` — 4-Step Diagnostic Quiz matching Plan, Coach, Workout & Diet
-  - `/member` — Demo Member Portal (Expiry Alerts, Floor Check-In, 14-Day Streak Calendar, Workout Checklist, Diet/Protein Tracker, PR Logbook, QR Pass & Downloadable Receipts)
-  - `/admin` — Demo Staff Command Center (Add/Edit/Delete/Search across Members, Payments, Attendance, Activities, Assignments & Equipment; Revenue & Peak-Hour Charts; Equipment Service Reminders; CSV Export; Reset Demo Data)
+  - `/payments` — Dedicated Payment & Plan Renewal Checkout with Downloadable Receipts & Login-Gated Ledger
+  - `/member` — Demo Member Login & Portal (Expiry Alerts, Floor Check-In, 14-Day Streak Calendar, Workout Checklist, Diet/Protein Tracker, PR Logbook, QR Pass & Downloadable Receipts)
+  - `/admin` — Role-Based Staff Login (Gym Trainers, Reception Staff, Dietitians, Club Admin) & Operations Console (Add/Edit/Delete/Search across Members, Payments, Attendance, Activities, Assignments, Diet Plans & Equipment; Revenue & Peak-Hour Charts; Equipment Service Reminders; CSV Export; Reset Demo Data)
 - **Local Persistence & Offline PWA**: Relational sample data cached safely via `useCachedData` (`localStorage` with memory fallback) and `vite-plugin-pwa` asset caching.
 
 ## MySQL Schema Alignment (`gym_management_system`)

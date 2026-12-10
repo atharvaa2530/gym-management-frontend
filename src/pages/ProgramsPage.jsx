@@ -1,28 +1,40 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  ArrowUpRight,
   Calculator,
   ChevronDown,
   ChevronUp,
   Dumbbell,
+  Expand,
   Flame,
   Heart,
   Search,
   Utensils,
+  X,
 } from 'lucide-react';
 import BarbellPlateLoader from '../components/BarbellPlateLoader';
+import { LoadingState } from '../components/StateFeedback';
 import { useForgeData } from '../context/ForgeContext';
+import { NUTRITION_VISUAL_GUIDES } from '../data';
 import { ROUTES } from '../utils/routes';
 
 export default function ProgramsPage() {
-  const { workoutPlans, dietPlans, trainers, favourites, toggleFavouriteProgram } =
-    useForgeData();
+  const {
+    workoutPlans,
+    dietPlans,
+    trainers,
+    favourites,
+    toggleFavouriteProgram,
+    apiLoading,
+  } = useForgeData();
 
   const [activeTab, setActiveTab] = useState('workouts');
   const [goalFilter, setGoalFilter] = useState('All');
   const [levelFilter, setLevelFilter] = useState('All');
   const [query, setQuery] = useState('');
   const [expandedId, setExpandedId] = useState(null);
+  const [chartLightbox, setChartLightbox] = useState(null);
 
   // Visitor BMI & Calorie Calculator state
   const [weightKg, setWeightKg] = useState(74);
@@ -178,7 +190,11 @@ export default function ProgramsPage() {
       </div>
 
       {/* Cards Grid */}
-      {activeTab === 'workouts' ? (
+      {apiLoading && workoutPlans.length === 0 && dietPlans.length === 0 ? (
+        <div className="mt-8">
+          <LoadingState label="Loading workout & nutrition programs..." />
+        </div>
+      ) : activeTab === 'workouts' ? (
         <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {filteredWorkouts.map((plan) => {
             const coach = getTrainer(plan.trainer_id);
@@ -289,69 +305,173 @@ export default function ProgramsPage() {
           )}
         </div>
       ) : (
-        <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {filteredDiets.map((diet) => {
-            const coach = getTrainer(diet.trainer_id);
-            const meals = diet.meal_guide.split('|').map((m) => m.trim());
-            return (
-              <article
-                key={diet.dplan_id}
-                className="flex flex-col overflow-hidden rounded-3xl border border-[var(--border-strong)] bg-[var(--surface)]"
-              >
-                <div className="relative h-48 overflow-hidden">
-                  <img
-                    src={diet.photo || '/images/gym-16.jpeg'}
-                    alt={diet.plan_name}
-                    className="h-full w-full object-cover"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0E0F0D] via-transparent to-transparent" />
-                  <span className="absolute left-4 top-4 rounded-full bg-[var(--accent)] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--accent-ink)]">
-                    {diet.goal}
-                  </span>
-                </div>
+        <div className="mt-8 space-y-12">
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {filteredDiets.map((diet) => {
+              const coach = getTrainer(diet.trainer_id);
+              const meals = diet.meal_guide.split('|').map((m) => m.trim());
+              return (
+                <article
+                  key={diet.dplan_id}
+                  className="flex flex-col overflow-hidden rounded-3xl border border-[var(--border-strong)] bg-[var(--surface)] transition-colors hover:border-[var(--accent)]/60"
+                >
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setChartLightbox({
+                        title: diet.plan_name,
+                        subtitle: `${diet.goal} • ${diet.calories} kcal • ${diet.protein}g protein`,
+                        photo: diet.photo || '/images/diet-meal-prep.jpg',
+                      })
+                    }
+                    className="group relative block h-52 w-full overflow-hidden text-left"
+                  >
+                    <img
+                      src={diet.photo || '/images/diet-meal-prep.jpg'}
+                      alt={diet.plan_name}
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0E0F0D] via-transparent to-transparent" />
+                    <span className="absolute left-4 top-4 rounded-full bg-[var(--accent)] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--accent-ink)]">
+                      {diet.goal}
+                    </span>
+                    <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full bg-[#0E0F0D]/85 px-2.5 py-1 font-mono text-[10px] text-[#F4F1E8]">
+                      <Expand className="h-3 w-3 text-[var(--accent)]" />
+                      <span>Expand</span>
+                    </span>
+                  </button>
 
-                <div className="flex flex-1 flex-col p-6">
-                  <h2 className="font-display text-3xl uppercase tracking-wide text-[var(--ink)]">
-                    {diet.plan_name}
-                  </h2>
+                  <div className="flex flex-1 flex-col p-6">
+                    <h2 className="font-display text-3xl uppercase tracking-wide text-[var(--ink)]">
+                      {diet.plan_name}
+                    </h2>
 
-                  <div className="mt-4 grid grid-cols-2 gap-3">
-                    <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3">
-                      <p className="font-mono text-[10px] uppercase text-[var(--ink-muted)]">
-                        Daily Target
-                      </p>
-                      <p className="mt-1 flex items-center gap-1.5 font-display text-2xl text-[var(--accent)]">
-                        <Flame className="h-4 w-4" aria-hidden="true" />
-                        {diet.calories} kcal
-                      </p>
+                    <div className="mt-4 grid grid-cols-2 gap-3">
+                      <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3">
+                        <p className="font-mono text-[10px] uppercase text-[var(--ink-muted)]">
+                          Daily Target
+                        </p>
+                        <p className="mt-1 flex items-center gap-1.5 font-display text-2xl text-[var(--accent)]">
+                          <Flame className="h-4 w-4" aria-hidden="true" />
+                          {diet.calories} kcal
+                        </p>
+                      </div>
+                      <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3">
+                        <p className="font-mono text-[10px] uppercase text-[var(--ink-muted)]">
+                          Protein Floor
+                        </p>
+                        <p className="mt-1 font-display text-2xl text-[var(--ink)]">
+                          {diet.protein}g / day
+                        </p>
+                      </div>
                     </div>
-                    <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3">
-                      <p className="font-mono text-[10px] uppercase text-[var(--ink-muted)]">
-                        Protein Floor
-                      </p>
-                      <p className="mt-1 font-display text-2xl text-[var(--ink)]">
-                        {diet.protein}g / day
-                      </p>
-                    </div>
+
+                    <ul className="mt-5 space-y-2 border-t border-[var(--border)] pt-4 text-xs text-[var(--ink)]/90">
+                      {meals.map((meal) => (
+                        <li key={meal} className="rounded-xl bg-[var(--bg)] px-3 py-2">
+                          {meal}
+                        </li>
+                      ))}
+                    </ul>
+
+                    {coach && (
+                      <Link
+                        to={`/trainers/${coach.trainer_id}`}
+                        className="mt-4 inline-flex items-center gap-2 font-mono text-[11px] text-[var(--ink-muted)] hover:text-[var(--accent)]"
+                      >
+                        <img
+                          src={coach.photo}
+                          alt={coach.trainer_name}
+                          className="h-6 w-6 rounded-full object-cover"
+                        />
+                        <span>
+                          Nutrition Lead:{' '}
+                          <strong className="text-[var(--ink)]">{coach.trainer_name}</strong>
+                        </span>
+                      </Link>
+                    )}
                   </div>
+                </article>
+              );
+            })}
+          </div>
 
-                  <ul className="mt-5 space-y-2 border-t border-[var(--border)] pt-4 text-xs text-[var(--ink)]/90">
-                    {meals.map((meal) => (
-                      <li key={meal} className="rounded-xl bg-[var(--bg)] px-3 py-2">
-                        {meal}
-                      </li>
-                    ))}
-                  </ul>
-
-                  {coach && (
-                    <p className="mt-4 font-mono text-[11px] text-[var(--ink-muted)]">
-                      Nutrition Lead: <span className="text-[var(--ink)]">{coach.trainer_name}</span>
-                    </p>
-                  )}
+          {/* Dietitian & Visual Nutrition Reference Charts */}
+          <section className="rounded-[2rem] border border-[var(--border-strong)] bg-[var(--surface)] p-6 sm:p-8">
+            <div className="grid items-center gap-6 border-b border-[var(--border)] pb-8 lg:grid-cols-12">
+              <div className="lg:col-span-5">
+                <img
+                  src="/images/dietitian-coach.png"
+                  alt="Forge House Sports Dietitian"
+                  className="h-64 w-full rounded-3xl border border-[var(--border-strong)] object-cover"
+                />
+              </div>
+              <div className="lg:col-span-7">
+                <span className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--accent)]">
+                  FORGE HOUSE NUTRITION LAB // SPORTS DIETETICS
+                </span>
+                <h2 className="mt-2 font-display text-4xl uppercase tracking-wide sm:text-5xl">
+                  COACHED BY REGISTERED DIETITIANS
+                </h2>
+                <p className="mt-3 text-sm leading-relaxed text-[var(--ink-muted)]">
+                  Every member receives structured meal prep guidance, whole-food choose/avoid
+                  lists, and weekly protein adjustments led by Dr. Kavya Iyer and our coaching
+                  staff.
+                </p>
+                <div className="mt-5 flex flex-wrap gap-3">
+                  <Link
+                    to="/trainers/7"
+                    className="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-5 py-2.5 font-mono text-xs font-bold uppercase text-[var(--accent-ink)]"
+                  >
+                    <span>Meet Dr. Kavya Iyer</span>
+                    <ArrowUpRight className="h-4 w-4" />
+                  </Link>
+                  <Link
+                    to={ROUTES.MEMBER_DASHBOARD}
+                    className="rounded-full border border-[var(--border-strong)] bg-[var(--bg)] px-5 py-2.5 font-mono text-xs uppercase hover:border-[var(--accent)]"
+                  >
+                    Open Member Diet Tracker
+                  </Link>
                 </div>
-              </article>
-            );
-          })}
+              </div>
+            </div>
+
+            <div className="mt-8 grid gap-5 md:grid-cols-3">
+              {NUTRITION_VISUAL_GUIDES.map((guide) => (
+                <button
+                  key={guide.id}
+                  type="button"
+                  onClick={() =>
+                    setChartLightbox({
+                      title: guide.title,
+                      subtitle: guide.tag,
+                      photo: guide.photo,
+                    })
+                  }
+                  className="group flex flex-col overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--bg)] text-left transition-colors hover:border-[var(--accent)]"
+                >
+                  <div className="relative h-56 w-full overflow-hidden bg-black/20">
+                    <img
+                      src={guide.photo}
+                      alt={guide.title}
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                    <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-[#0E0F0D]/85 px-2.5 py-1 font-mono text-[10px] text-[var(--accent)]">
+                      <Expand className="h-3 w-3" />
+                      <span>Zoom Chart</span>
+                    </span>
+                  </div>
+                  <div className="p-5">
+                    <span className="font-mono text-[10px] uppercase tracking-widest text-[var(--accent)]">
+                      {guide.tag}
+                    </span>
+                    <h3 className="mt-1 font-display text-2xl uppercase">{guide.title}</h3>
+                    <p className="mt-1.5 text-xs text-[var(--ink-muted)]">{guide.description}</p>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </section>
         </div>
       )}
 
@@ -452,6 +572,44 @@ export default function ProgramsPage() {
       </section>
 
       <BarbellPlateLoader />
+
+      {chartLightbox && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setChartLightbox(null)}
+        >
+          <div
+            className="w-full max-w-3xl overflow-hidden rounded-[2rem] border border-[var(--border-strong)] bg-[var(--surface)] shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-[var(--border)] px-6 py-4">
+              <div>
+                <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--accent)]">
+                  {chartLightbox.subtitle}
+                </p>
+                <h3 className="font-display text-3xl uppercase">{chartLightbox.title}</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setChartLightbox(null)}
+                aria-label="Close nutrition chart"
+                className="rounded-full border border-[var(--border)] p-2 text-[var(--ink-muted)] hover:text-[var(--ink)]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="max-h-[75vh] overflow-y-auto bg-[#0E0F0D] p-4">
+              <img
+                src={chartLightbox.photo}
+                alt={chartLightbox.title}
+                className="mx-auto max-h-[68vh] w-auto rounded-2xl object-contain"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

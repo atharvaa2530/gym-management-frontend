@@ -1,21 +1,14 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import {
-  initialActivities,
-  initialAttendance,
-  initialDietPlans,
-  initialEquipment,
-  initialEvents,
-  initialMemberMemberships,
-  initialMembers,
-  initialMembersDiets,
-  initialMembershipPlans,
-  initialMemberWorkouts,
-  initialPayments,
-  initialTrainers,
-  initialTrainerSchedule,
-  initialWorkoutPlans,
-} from '../data';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { IS_SEED_MODE } from '../config/env';
 import { useCachedData } from '../hooks/useCachedData';
+import {
+  DEMO_STAFF_ACCOUNTS,
+  EMPTY_CLUB_SNAPSHOT,
+  INITIAL_SEED_UI_STATE,
+  clearAuthToken,
+  getSeedClubSnapshot,
+  gymService,
+} from '../services';
 import {
   addMonthsToDate,
   getCurrentTimeHHMM,
@@ -23,71 +16,93 @@ import {
   getTodayISO,
 } from '../utils/formatters';
 
+export { DEMO_STAFF_ACCOUNTS };
+
 const ForgeContext = createContext(null);
 
+function useDomainState(cacheKey, seedValue) {
+  const [cached, setCached, resetCached, storageMode] = useCachedData(
+    cacheKey,
+    IS_SEED_MODE ? seedValue : []
+  );
+  const [live, setLive] = useState(() => (IS_SEED_MODE ? seedValue : []));
+
+  if (IS_SEED_MODE) {
+    return [cached, setCached, resetCached, storageMode];
+  }
+
+  return [live, setLive, () => setLive([]), 'api'];
+}
+
 export function ForgeProvider({ children }) {
-  const [members, setMembers, resetMembers, storageMode] = useCachedData(
+  const seedSnapshot = useMemo(() => (IS_SEED_MODE ? getSeedClubSnapshot() : EMPTY_CLUB_SNAPSHOT), []);
+
+  const [members, setMembers, resetMembers, storageMode] = useDomainState(
     'fh_v2_members',
-    initialMembers
+    seedSnapshot.members
   );
-  const [trainers, setTrainers, resetTrainers] = useCachedData(
-    'fh_v2_trainers',
-    initialTrainers
+  const [trainers, setTrainers, resetTrainers] = useDomainState(
+    'fh_v3_trainers',
+    seedSnapshot.trainers
   );
-  const [membershipPlans, setMembershipPlans, resetMembershipPlans] = useCachedData(
+  const [membershipPlans, setMembershipPlans, resetMembershipPlans] = useDomainState(
     'fh_v2_membership_plan',
-    initialMembershipPlans
+    seedSnapshot.membershipPlans
   );
-  const [equipment, setEquipment, resetEquipment] = useCachedData(
+  const [equipment, setEquipment, resetEquipment] = useDomainState(
     'fh_equipment',
-    initialEquipment
+    seedSnapshot.equipment
   );
-  const [memberMemberships, setMemberMemberships, resetMemberMemberships] = useCachedData(
+  const [memberMemberships, setMemberMemberships, resetMemberMemberships] = useDomainState(
     'fh_member_membership',
-    initialMemberMemberships
+    seedSnapshot.memberMemberships
   );
-  const [workoutPlans, setWorkoutPlans, resetWorkoutPlans] = useCachedData(
+  const [workoutPlans, setWorkoutPlans, resetWorkoutPlans] = useDomainState(
     'fh_workout_plans',
-    initialWorkoutPlans
+    seedSnapshot.workoutPlans
   );
-  const [dietPlans, setDietPlans, resetDietPlans] = useCachedData(
-    'fh_dietplans',
-    initialDietPlans
+  const [dietPlans, setDietPlans, resetDietPlans] = useDomainState(
+    'fh_v3_dietplans',
+    seedSnapshot.dietPlans
   );
-  const [membersDiets, setMembersDiets, resetMembersDiets] = useCachedData(
-    'fh_members_diets',
-    initialMembersDiets
+  const [membersDiets, setMembersDiets, resetMembersDiets] = useDomainState(
+    'fh_v3_members_diets',
+    seedSnapshot.membersDiets
   );
-  const [trainerSchedule, setTrainerSchedule, resetTrainerSchedule] = useCachedData(
+  const [trainerSchedule, setTrainerSchedule, resetTrainerSchedule] = useDomainState(
     'fh_trainer_schedule',
-    initialTrainerSchedule
+    seedSnapshot.trainerSchedule
   );
-  const [events, setEvents, resetEvents] = useCachedData(
+  const [events, setEvents, resetEvents] = useDomainState(
     'fh_events',
-    initialEvents
+    seedSnapshot.events
   );
-  const [payments, setPayments, resetPayments] = useCachedData(
+  const [payments, setPayments, resetPayments] = useDomainState(
     'fh_payments',
-    initialPayments
+    seedSnapshot.payments
   );
-  const [attendance, setAttendance, resetAttendance] = useCachedData(
+  const [attendance, setAttendance, resetAttendance] = useDomainState(
     'fh_attendance',
-    initialAttendance
+    seedSnapshot.attendance
   );
-  const [memberWorkouts, setMemberWorkouts, resetMemberWorkouts] = useCachedData(
+  const [memberWorkouts, setMemberWorkouts, resetMemberWorkouts] = useDomainState(
     'fh_member_workouts',
-    initialMemberWorkouts
+    seedSnapshot.memberWorkouts
   );
-  const [activities, setActivities, resetActivities] = useCachedData(
+  const [activities, setActivities, resetActivities] = useDomainState(
     'fh_activities',
-    initialActivities
+    seedSnapshot.activities
+  );
+  const [staffAccounts, setStaffAccounts, resetStaffAccounts] = useDomainState(
+    'fh_v3_staff_accounts',
+    seedSnapshot.staffAccounts
   );
 
   // Visitor & Portal UI State
-  const [favourites, setFavourites, resetFavourites] = useCachedData('fh_favourites', {
-    trainers: [1],
-    programs: [101],
-  });
+  const [favourites, setFavourites, resetFavourites] = useCachedData(
+    'fh_favourites',
+    IS_SEED_MODE ? INITIAL_SEED_UI_STATE.favourites : { trainers: [], programs: [] }
+  );
   const [eventRegistrations, setEventRegistrations, resetEventRegistrations] =
     useCachedData('fh_event_registrations', []);
   const [joinDraft, setJoinDraft, resetJoinDraft] = useCachedData('fh_join_draft', null);
@@ -96,26 +111,108 @@ export function ForgeProvider({ children }) {
     'fh_workout_checklist',
     {}
   );
-  const [proteinLog, setProteinLog, resetProteinLog] = useCachedData('fh_protein_log', {
-    date: getTodayISO(),
-    grams: 85,
-    meals: ['Breakfast: Eggs & Oats (42g)', 'Post-Lift Shake (43g)'],
-  });
-  const [memberPrs, setMemberPrs, resetMemberPrs] = useCachedData('fh_v2_member_prs', [
-    { id: 1, lift: 'Back Squat', weight: 145, date: '2026-11-10' },
-    { id: 2, lift: 'Back Squat', weight: 152.5, date: '2026-11-28' },
-    { id: 3, lift: 'Deadlift', weight: 180, date: '2026-12-03' },
-    { id: 4, lift: 'Bench Press', weight: 102.5, date: '2026-12-05' },
-  ]);
+  const [proteinLog, setProteinLog, resetProteinLog] = useCachedData(
+    'fh_protein_log',
+    IS_SEED_MODE
+      ? INITIAL_SEED_UI_STATE.proteinLog
+      : { date: getTodayISO(), grams: 0, meals: [] }
+  );
+  const [memberPrs, setMemberPrs, resetMemberPrs] = useCachedData(
+    'fh_v2_member_prs',
+    IS_SEED_MODE ? INITIAL_SEED_UI_STATE.memberPrs : []
+  );
   const [theme, setTheme] = useCachedData('fh_theme', 'dark');
-  const [demoAuth, setDemoAuth] = useCachedData('fh_demo_auth', {
+  const [demoAuth, setDemoAuth] = useCachedData('fh_v3_demo_auth', {
     memberId: null,
-    adminSignedIn: false,
+    staffUser: null,
   });
 
   const [isOnline, setIsOnline] = useState(
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
+  const [apiLoading, setApiLoading] = useState(!IS_SEED_MODE);
+  const [apiError, setApiError] = useState(null);
+  const [sessionExpired, setSessionExpired] = useState(false);
+
+  const applySnapshot = useCallback(
+    (snapshot) => {
+      setMembers(snapshot.members || []);
+      setTrainers(snapshot.trainers || []);
+      setMembershipPlans(snapshot.membershipPlans || []);
+      setEquipment(snapshot.equipment || []);
+      setMemberMemberships(snapshot.memberMemberships || []);
+      setWorkoutPlans(snapshot.workoutPlans || []);
+      setDietPlans(snapshot.dietPlans || []);
+      setMembersDiets(snapshot.membersDiets || []);
+      setTrainerSchedule(snapshot.trainerSchedule || []);
+      setEvents(snapshot.events || []);
+      setPayments(snapshot.payments || []);
+      setAttendance(snapshot.attendance || []);
+      setMemberWorkouts(snapshot.memberWorkouts || []);
+      setActivities(snapshot.activities || []);
+      setStaffAccounts(snapshot.staffAccounts || []);
+    },
+    [
+      setMembers,
+      setTrainers,
+      setMembershipPlans,
+      setEquipment,
+      setMemberMemberships,
+      setWorkoutPlans,
+      setDietPlans,
+      setMembersDiets,
+      setTrainerSchedule,
+      setEvents,
+      setPayments,
+      setAttendance,
+      setMemberWorkouts,
+      setActivities,
+      setStaffAccounts,
+    ]
+  );
+
+  const refreshClubData = useCallback(
+    async ({ signal } = {}) => {
+      if (IS_SEED_MODE) {
+        setApiLoading(false);
+        setApiError(null);
+        return { ok: true, source: 'seed' };
+      }
+
+      setApiLoading(true);
+      setApiError(null);
+      const res = await gymService.fetchClubSnapshot({ signal });
+      if (signal?.aborted) return res;
+
+      if (res.ok) {
+        applySnapshot(res.data);
+        setApiError(null);
+      } else {
+        applySnapshot(EMPTY_CLUB_SNAPSHOT);
+        setApiError(res.error);
+      }
+      setApiLoading(false);
+      return res;
+    },
+    [applySnapshot]
+  );
+
+  useEffect(() => {
+    if (IS_SEED_MODE) return undefined;
+    const controller = new AbortController();
+    refreshClubData({ signal: controller.signal });
+    return () => controller.abort();
+  }, [refreshClubData]);
+
+  useEffect(() => {
+    const onAuthExpired = () => {
+      clearAuthToken();
+      setDemoAuth({ memberId: null, staffUser: null });
+      setSessionExpired(true);
+    };
+    window.addEventListener('forge:auth-expired', onAuthExpired);
+    return () => window.removeEventListener('forge:auth-expired', onAuthExpired);
+  }, [setDemoAuth]);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme === 'light' ? 'light' : 'dark');
@@ -159,6 +256,13 @@ export function ForgeProvider({ children }) {
   };
 
   const registerForEvent = (eventId, attendee) => {
+    if (!IS_SEED_MODE) {
+      return {
+        ok: false,
+        message: 'Live backend registration requires an active API endpoint connection.',
+      };
+    }
+
     const target = events.find((ev) => ev.event_id === eventId);
     if (!target) return { ok: false, message: 'Event not found.' };
     if (target.registered_count >= target.max_people) {
@@ -196,6 +300,18 @@ export function ForgeProvider({ children }) {
     const selectedPlan =
       membershipPlans.find((p) => p.plan_id === Number(formValues.plan_id)) ||
       membershipPlans[0];
+
+    if (!IS_SEED_MODE) {
+      return {
+        ok: false,
+        message: 'Seed mode is disabled. Connect your backend API to complete live enrollment.',
+      };
+    }
+
+    if (!selectedPlan) {
+      return { ok: false, message: 'No membership plans available.' };
+    }
+
     const startDate = formValues.start_date || getTodayISO();
     const endDate = addMonthsToDate(startDate, selectedPlan.months);
     const amount = getDiscountedPrice(selectedPlan.price, selectedPlan.discount);
@@ -250,37 +366,44 @@ export function ForgeProvider({ children }) {
     setMembers((prev) => [newMember, ...prev]);
     setMemberMemberships((prev) => [newSub, ...prev]);
     setPayments((prev) => [newPayment, ...prev]);
-    setMemberWorkouts((prev) => [
-      {
-        mem_work_id: nextWorkId,
-        member_id: nextMemberId,
-        wplan_id: matchedWorkout.wplan_id,
-        trainer_id: matchedWorkout.trainer_id,
-        start_date: startDate,
-        end_date: endDate,
-        status: 'active',
-      },
-      ...prev,
-    ]);
-    setMembersDiets((prev) => [
-      {
-        mem_diet_id: nextDietId,
-        member_id: nextMemberId,
-        dplan_id: matchedDiet.dplan_id,
-        trainer_id: matchedDiet.trainer_id,
-        start_date: startDate,
-        end_date: endDate,
-        status: 'active',
-      },
-      ...prev,
-    ]);
+    if (matchedWorkout) {
+      setMemberWorkouts((prev) => [
+        {
+          mem_work_id: nextWorkId,
+          member_id: nextMemberId,
+          wplan_id: matchedWorkout.wplan_id,
+          trainer_id: matchedWorkout.trainer_id,
+          start_date: startDate,
+          end_date: endDate,
+          status: 'active',
+        },
+        ...prev,
+      ]);
+    }
+    if (matchedDiet) {
+      setMembersDiets((prev) => [
+        {
+          mem_diet_id: nextDietId,
+          member_id: nextMemberId,
+          dplan_id: matchedDiet.dplan_id,
+          trainer_id: matchedDiet.trainer_id,
+          start_date: startDate,
+          end_date: endDate,
+          status: 'active',
+        },
+        ...prev,
+      ]);
+    }
     setDemoAuth((prev) => ({ ...prev, memberId: nextMemberId }));
     resetJoinDraft();
 
-    return { member: newMember, subscription: newSub, payment: newPayment, plan: selectedPlan };
+    return { ok: true, member: newMember, subscription: newSub, payment: newPayment, plan: selectedPlan };
   };
 
   const checkInMember = (memberId) => {
+    if (!IS_SEED_MODE) {
+      return { ok: false, message: 'Live check-in requires an active backend API connection.' };
+    }
     const today = getTodayISO();
     const activeSub = memberMemberships.find(
       (s) => s.member_id === memberId && s.mem_sub_status === 'active'
@@ -314,7 +437,191 @@ export function ForgeProvider({ children }) {
     return { ok: true, action: 'checked_in', record: newAtt };
   };
 
+  const recordDemoPayment = ({ member_id, plan_id, amount, pay_mode, note }) => {
+    if (!IS_SEED_MODE) {
+      return { ok: false, message: 'Backend API required to process live payments.' };
+    }
+
+    const member = members.find((m) => m.member_id === Number(member_id));
+    if (!member) return { ok: false, message: 'Member not found.' };
+
+    const plan = membershipPlans.find((p) => p.plan_id === Number(plan_id)) || null;
+    const existingSub = memberMemberships.find((s) => s.member_id === member.member_id);
+
+    let subToLink = existingSub;
+    if (plan) {
+      const baseStart =
+        existingSub && existingSub.end_date > getTodayISO()
+          ? existingSub.end_date
+          : getTodayISO();
+      const newEnd = addMonthsToDate(baseStart, plan.months);
+      if (existingSub) {
+        subToLink = {
+          ...existingSub,
+          plan_id: plan.plan_id,
+          end_date: newEnd,
+          paid_flag: true,
+          mem_sub_status: 'active',
+        };
+        setMemberMemberships((prev) =>
+          prev.map((s) => (s.mem_sub_id === existingSub.mem_sub_id ? subToLink : s))
+        );
+      } else {
+        const nextSubId =
+          memberMemberships.reduce((max, s) => Math.max(max, Number(s.mem_sub_id)), 5000) + 1;
+        subToLink = {
+          mem_sub_id: nextSubId,
+          member_id: member.member_id,
+          plan_id: plan.plan_id,
+          start_date: getTodayISO(),
+          end_date: newEnd,
+          paid_flag: true,
+          mem_sub_status: 'active',
+        };
+        setMemberMemberships((prev) => [subToLink, ...prev]);
+      }
+    }
+
+    const nextPayId =
+      payments.reduce((max, p) => Math.max(max, Number(p.payment_id)), 9000) + 1;
+    const finalAmount =
+      Number(amount) || (plan ? getDiscountedPrice(plan.price, plan.discount) : 500);
+
+    const newPayment = {
+      payment_id: nextPayId,
+      member_id: member.member_id,
+      mem_sub_id: subToLink?.mem_sub_id || null,
+      amount: finalAmount,
+      pay_mode: pay_mode || 'UPI Demo',
+      pay_date: `${getTodayISO()} ${getCurrentTimeHHMM()}:00`,
+      status: 'paid',
+      note: note || (plan ? `Plan: ${plan.plan_name}` : 'Club Add-on'),
+    };
+
+    setPayments((prev) => [newPayment, ...prev]);
+    return { ok: true, payment: newPayment, member, plan, subscription: subToLink };
+  };
+
+  const assignDietToMember = ({ member_id, dplan_id }) => {
+    if (!IS_SEED_MODE) return;
+    const startDate = getTodayISO();
+    const endDate = addMonthsToDate(startDate, 2);
+    const plan = dietPlans.find((d) => d.dplan_id === Number(dplan_id));
+    if (!plan) return;
+    setMembersDiets((prev) => {
+      const existing = prev.find((md) => md.member_id === Number(member_id));
+      if (existing) {
+        return prev.map((md) =>
+          md.member_id === Number(member_id)
+            ? {
+                ...md,
+                dplan_id: plan.dplan_id,
+                trainer_id: plan.trainer_id,
+                start_date: startDate,
+                end_date: endDate,
+                status: 'active',
+              }
+            : md
+        );
+      }
+      const nextId =
+        prev.reduce((max, d) => Math.max(max, Number(d.mem_diet_id)), 8500) + 1;
+      return [
+        {
+          mem_diet_id: nextId,
+          member_id: Number(member_id),
+          dplan_id: plan.dplan_id,
+          trainer_id: plan.trainer_id,
+          start_date: startDate,
+          end_date: endDate,
+          status: 'active',
+        },
+        ...prev,
+      ];
+    });
+  };
+
+  const registerStaffAccount = ({ name, email, phone, role, department }) => {
+    if (!IS_SEED_MODE) return null;
+    const roleMeta = {
+      trainer: {
+        roleLabel: 'Gym Trainer',
+        photo: '/images/gym-10.jpg',
+        defaultTab: 'assignments',
+        prefix: 'TRN',
+      },
+      dietitian: {
+        roleLabel: 'Club Dietitian',
+        photo: '/images/dietitian-coach.png',
+        defaultTab: 'diets',
+        prefix: 'DIE',
+      },
+      reception: {
+        roleLabel: 'Reception Staff',
+        photo: '/images/gym-07.jpg',
+        defaultTab: 'attendance',
+        prefix: 'REC',
+      },
+      staff: {
+        roleLabel: 'Club Staff',
+        photo: '/images/gym-05.jpg',
+        defaultTab: 'equipment',
+        prefix: 'STF',
+      },
+      admin: {
+        roleLabel: 'Club Admin',
+        photo: '/images/gym-18.jpeg',
+        defaultTab: 'members',
+        prefix: 'ADM',
+      },
+    };
+    const meta = roleMeta[role] || roleMeta.staff;
+    const nextNum = staffAccounts.length + 1;
+    const newStaff = {
+      staff_id: `STF-${meta.prefix}-${String(nextNum).padStart(2, '0')}`,
+      role,
+      roleLabel: meta.roleLabel,
+      name: name.trim(),
+      email: email.trim(),
+      phone: (phone || '9800000000').trim(),
+      department: department?.trim() || meta.roleLabel,
+      photo: meta.photo,
+      defaultTab: meta.defaultTab,
+    };
+
+    setStaffAccounts((prev) => [newStaff, ...prev]);
+
+    if (role === 'trainer' || role === 'dietitian') {
+      const nextTrainerId =
+        trainers.reduce((max, t) => Math.max(max, Number(t.trainer_id)), 0) + 1;
+      setTrainers((prev) => [
+        ...prev,
+        {
+          trainer_id: nextTrainerId,
+          trainer_name: newStaff.name,
+          phone_no: newStaff.phone,
+          email_id: newStaff.email,
+          specialization: newStaff.department,
+          trainer_status: 'active',
+          hire_date: getTodayISO(),
+          photo: meta.photo,
+          tagline: `${meta.roleLabel} specialist at Forge House.`,
+          bio: `${newStaff.name} joined Forge House focusing on ${newStaff.department}.`,
+          certifications: [meta.roleLabel],
+          experience_years: 3,
+        },
+      ]);
+    }
+
+    setDemoAuth((prev) => ({ ...prev, staffUser: newStaff }));
+    return newStaff;
+  };
+
   const resetAllDemoData = () => {
+    if (!IS_SEED_MODE) {
+      refreshClubData();
+      return;
+    }
     resetMembers();
     resetTrainers();
     resetMembershipPlans();
@@ -336,10 +643,17 @@ export function ForgeProvider({ children }) {
     resetWorkoutChecklist();
     resetProteinLog();
     resetMemberPrs();
+    resetStaffAccounts();
   };
 
   const value = useMemo(
     () => ({
+      isSeedMode: IS_SEED_MODE,
+      apiLoading,
+      apiError,
+      sessionExpired,
+      dismissSessionExpired: () => setSessionExpired(false),
+      refreshClubData,
       storageMode,
       isOnline,
       theme,
@@ -390,11 +704,19 @@ export function ForgeProvider({ children }) {
       setMemberPrs,
       demoAuth,
       setDemoAuth,
+      staffAccounts,
+      registerStaffAccount,
       enrollNewMember,
+      recordDemoPayment,
+      assignDietToMember,
       checkInMember,
       resetAllDemoData,
     }),
     [
+      apiLoading,
+      apiError,
+      sessionExpired,
+      refreshClubData,
       storageMode,
       isOnline,
       theme,
@@ -420,6 +742,7 @@ export function ForgeProvider({ children }) {
       proteinLog,
       memberPrs,
       demoAuth,
+      staffAccounts,
     ]
   );
 

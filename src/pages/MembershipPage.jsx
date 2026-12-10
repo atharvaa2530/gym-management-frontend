@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Check, Scale, X } from 'lucide-react';
+import { EmptyState, LoadingState } from '../components/StateFeedback';
 import { useForgeData } from '../context/ForgeContext';
 import { formatINR, getDiscountedPrice } from '../utils/formatters';
 import { ROUTES } from '../utils/routes';
 
 export default function MembershipPage() {
-  const { membershipPlans } = useForgeData();
+  const { membershipPlans, apiLoading, refreshClubData } = useForgeData();
   const [compareIds, setCompareIds] = useState([1, 2, 3]);
 
   const toggleCompare = (planId) => {
@@ -47,7 +48,21 @@ export default function MembershipPage() {
       </div>
 
       {/* Plan Cards */}
-      <div className="mt-10 grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+      {apiLoading && membershipPlans.length === 0 ? (
+        <div className="mt-10">
+          <LoadingState label="Loading membership plans..." />
+        </div>
+      ) : membershipPlans.length === 0 ? (
+        <div className="mt-10">
+          <EmptyState
+            title="No Membership Plans Available"
+            description="No active membership tiers were returned from the backend."
+            actionLabel="Retry Loading Plans"
+            onAction={() => refreshClubData()}
+          />
+        </div>
+      ) : (
+        <div className="mt-10 grid gap-6 md:grid-cols-2 xl:grid-cols-4">
         {membershipPlans.map((plan) => {
           const finalPrice = getDiscountedPrice(plan.price, plan.discount);
           const perMonth = Math.round(finalPrice / plan.months);
@@ -139,7 +154,8 @@ export default function MembershipPage() {
             </article>
           );
         })}
-      </div>
+        </div>
+      )}
 
       {/* Side-by-Side Comparison Matrix (Up to 3 Plans) */}
       <section className="mt-14 rounded-[2rem] border border-[var(--border-strong)] bg-[var(--surface)] p-6 sm:p-8">

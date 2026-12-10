@@ -1,27 +1,33 @@
 import { Link, useLocation } from 'react-router-dom';
-import { ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { PRIMARY_NAV_ITEMS, ROUTES } from '../utils/routes';
 
-const PAGE_DIRECTORY = [
+const WING_ORDER = [
   ...PRIMARY_NAV_ITEMS,
   { label: 'Join', to: ROUTES.JOIN },
-  { label: 'Path Quiz', to: ROUTES.FIND_MY_PATH },
-  { label: 'Member', to: ROUTES.MEMBER_DASHBOARD },
-  { label: 'Admin', to: ROUTES.ADMIN_DASHBOARD },
+  { label: 'Find My Path', to: ROUTES.FIND_MY_PATH },
+  { label: 'Member Portal', to: ROUTES.MEMBER_DASHBOARD },
+  { label: 'Staff Portal', to: ROUTES.ADMIN_DASHBOARD },
 ];
 
 export default function PageNavStrip() {
   const { pathname } = useLocation();
+
   if (pathname === ROUTES.HOME) return null;
 
-  const current =
-    PAGE_DIRECTORY.find((item) =>
-      item.end ? pathname === item.to : pathname.startsWith(item.to)
-    ) || { label: 'Club Page', to: pathname };
+  const currentIdx = WING_ORDER.findIndex((item) =>
+    item.end ? pathname === item.to : pathname.startsWith(item.to)
+  );
+  const current = WING_ORDER[currentIdx] || { label: 'Club Page', to: pathname };
+  const prevWing = currentIdx > 0 ? WING_ORDER[currentIdx - 1] : WING_ORDER[0];
+  const nextWing =
+    currentIdx >= 0 && currentIdx < WING_ORDER.length - 1
+      ? WING_ORDER[currentIdx + 1]
+      : WING_ORDER[0];
 
   return (
-    <div className="border-b border-[var(--border)] bg-[var(--surface)]/75">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
+    <div className="border-b border-[var(--border)] bg-[var(--surface)]/65">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2 sm:px-6 lg:px-8">
         <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider">
           <Link to={ROUTES.HOME} className="text-[var(--ink-muted)] hover:text-[var(--accent)]">
             FORGE HOUSE
@@ -30,23 +36,21 @@ export default function PageNavStrip() {
           <span className="font-bold text-[var(--accent)]">{current.label}</span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          {PAGE_DIRECTORY.slice(1, 9).map((item) => {
-            const active = pathname.startsWith(item.to);
-            return (
-              <Link
-                key={item.to}
-                to={item.to}
-                className={`rounded-full px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider transition-colors ${
-                  active
-                    ? 'bg-[var(--accent)] font-bold text-[var(--accent-ink)]'
-                    : 'text-[var(--ink-muted)] hover:bg-[var(--bg)] hover:text-[var(--ink)]'
-                }`}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
+        <div className="flex items-center gap-2 font-mono text-[11px] uppercase">
+          <Link
+            to={prevWing.to}
+            className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1 text-[var(--ink-muted)] transition-colors hover:border-[var(--accent)]/60 hover:text-[var(--ink)]"
+          >
+            <ChevronLeft className="h-3.5 w-3.5" />
+            <span>{prevWing.label}</span>
+          </Link>
+          <Link
+            to={nextWing.to}
+            className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1 text-[var(--ink-muted)] transition-colors hover:border-[var(--accent)]/60 hover:text-[var(--accent)]"
+          >
+            <span>{nextWing.label}</span>
+            <ChevronRight className="h-3.5 w-3.5" />
+          </Link>
         </div>
       </div>
     </div>

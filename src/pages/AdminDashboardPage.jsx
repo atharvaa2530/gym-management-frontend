@@ -1,17 +1,21 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   CheckCircle2,
+  ClipboardList,
+  CreditCard,
   Download,
   LogOut,
   Pencil,
   Plus,
   RotateCcw,
   Search,
-  ShieldCheck,
   Trash2,
+  Utensils,
   Wrench,
   X,
 } from 'lucide-react';
+import AuthPortal from '../components/AuthPortal';
 import {
   Area,
   AreaChart,
@@ -26,6 +30,7 @@ import {
 import { useForgeData } from '../context/ForgeContext';
 import { downloadCSV } from '../utils/export';
 import { formatINR, getTodayISO } from '../utils/formatters';
+import { ROUTES } from '../utils/routes';
 
 export default function AdminDashboardPage() {
   const {
@@ -39,24 +44,32 @@ export default function AdminDashboardPage() {
     setActivities,
     memberWorkouts,
     setMemberWorkouts,
+    dietPlans,
+    setDietPlans,
     equipment,
     setEquipment,
     trainers,
     workoutPlans,
+    staffAccounts,
     demoAuth,
     setDemoAuth,
+    assignDietToMember,
     resetAllDemoData,
   } = useForgeData();
 
-  const [tab, setTab] = useState('members');
+  const staffUser = demoAuth.staffUser;
+
+  const [tab, setTab] = useState(staffUser?.defaultTab || 'members');
   const [search, setSearch] = useState('');
   const [newMemberName, setNewMemberName] = useState('');
   const [newMemberPhone, setNewMemberPhone] = useState('');
   const [newMemberEmail, setNewMemberEmail] = useState('');
   const [activityNote, setActivityNote] = useState('');
+  const [assignMemberId, setAssignMemberId] = useState('1001');
+  const [assignDietId, setAssignDietId] = useState('201');
+  const [assignToast, setAssignToast] = useState('');
   const [editingRow, setEditingRow] = useState(null);
 
-  // Revenue Chart Data
   const revenueData = useMemo(() => {
     const grouped = {};
     payments.forEach((p) => {
@@ -68,7 +81,6 @@ export default function AdminDashboardPage() {
       .map(([month, revenue]) => ({ month, revenue }));
   }, [payments]);
 
-  // Peak-Hour Chart Data
   const peakHourData = useMemo(() => {
     const buckets = { '06–09': 0, '09–12': 0, '12–16': 0, '16–20': 0, '20–23': 0 };
     attendance.forEach((a) => {
@@ -87,33 +99,14 @@ export default function AdminDashboardPage() {
     [equipment]
   );
 
-  // Demo Staff Login Gate
-  if (!demoAuth.adminSignedIn) {
-    return (
-      <div className="mx-auto max-w-2xl px-4 py-16 sm:px-6">
-        <div className="rounded-[2rem] border border-[var(--border-strong)] bg-[var(--surface)] p-8 text-center sm:p-12">
-          <span className="mx-auto inline-flex h-16 w-16 items-center justify-center rounded-full bg-[var(--accent)]/15 text-[var(--accent)]">
-            <ShieldCheck className="h-8 w-8" />
-          </span>
-          <p className="mt-5 font-mono text-xs uppercase tracking-[0.22em] text-[var(--accent)]">
-            PROTECTED STAFF CONSOLE // DEMO LOGIN
-          </p>
-          <h1 className="mt-2 font-display text-5xl uppercase">ADMIN COMMAND CENTER</h1>
-          <p className="mt-3 text-sm text-[var(--ink-muted)]">
-            Member contact info and payment records stay off public pages. Enter the demo
-            staff console to manage members, payments, attendance, assignments, equipment
-            service alerts, and CSV exports.
-          </p>
-          <button
-            type="button"
-            onClick={() => setDemoAuth((prev) => ({ ...prev, adminSignedIn: true }))}
-            className="mt-8 rounded-full bg-[var(--accent)] px-8 py-4 font-mono text-xs font-bold uppercase tracking-wider text-[var(--accent-ink)]"
-          >
-            Enter Demo Staff Console
-          </button>
-        </div>
-      </div>
-    );
+  const signInStaff = (account) => {
+    setDemoAuth((prev) => ({ ...prev, staffUser: account }));
+    setTab(account.defaultTab || 'members');
+  };
+
+  // Staff Team Login Gate (Trainers, Reception Staff, Dietitians, Other Staff)
+  if (!staffUser) {
+    return <AuthPortal defaultRole="trainer" defaultMode="login" />;
   }
 
   const totalRevenue = payments.reduce((sum, p) => sum + Number(p.amount || 0), 0);
@@ -124,6 +117,7 @@ export default function AdminDashboardPage() {
     attendance,
     activities,
     assignments: memberWorkouts,
+    diets: dietPlans,
     equipment,
   };
 
@@ -165,7 +159,7 @@ export default function AdminDashboardPage() {
         activity_id: nextId,
         member_id: members[0]?.member_id || 1001,
         trainer_id: trainers[0]?.trainer_id || 1,
-        activity_type: 'Coach Note',
+        activity_type: `${staffUser.roleLabel} Note`,
         activity_date: getTodayISO(),
         remarks: activityNote.trim(),
         status: 'completed',
@@ -188,6 +182,8 @@ export default function AdminDashboardPage() {
       setMemberWorkouts((prev) =>
         prev.filter((w) => w.mem_work_id !== row.mem_work_id)
       );
+    } else if (tab === 'diets') {
+      setDietPlans((prev) => prev.filter((d) => d.dplan_id !== row.dplan_id));
     } else if (tab === 'equipment') {
       setEquipment((prev) => prev.filter((eq) => eq.equip_id !== row.equip_id));
     }
@@ -201,7 +197,7 @@ export default function AdminDashboardPage() {
               ...e,
               status: 'working',
               service_date: getTodayISO(),
-              condition_note: 'Serviced & verified in Admin Console.',
+              condition_note: 'Serviced & verified in Staff Console.',
             }
           : e
       )
@@ -231,6 +227,10 @@ export default function AdminDashboardPage() {
       setMemberWorkouts((prev) =>
         prev.map((w) => (w.mem_work_id === editingRow.mem_work_id ? editingRow : w))
       );
+    } else if (tab === 'diets') {
+      setDietPlans((prev) =>
+        prev.map((d) => (d.dplan_id === editingRow.dplan_id ? editingRow : d))
+      );
     } else if (tab === 'equipment') {
       setEquipment((prev) =>
         prev.map((eq) => (eq.equip_id === editingRow.equip_id ? editingRow : eq))
@@ -241,16 +241,33 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      {/* Header */}
+      {/* Staff Role Banner */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-6">
-        <div>
-          <span className="font-mono text-xs uppercase tracking-[0.22em] text-[var(--accent)]">
-            ADMIN COMMAND CENTER // GYM_MANAGEMENT_SYSTEM
-          </span>
-          <h1 className="mt-1 font-display text-5xl uppercase">CLUB OPERATIONS</h1>
+        <div className="flex items-center gap-4">
+          <img
+            src={staffUser.photo}
+            alt={staffUser.name}
+            className="h-14 w-14 rounded-2xl border border-[var(--accent)] object-cover"
+          />
+          <div>
+            <span className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--accent)]">
+              {staffUser.roleLabel} // {staffUser.department}
+            </span>
+            <h1 className="mt-0.5 font-display text-4xl uppercase sm:text-5xl">
+              {staffUser.name}
+            </h1>
+          </div>
         </div>
 
-        <div className="flex flex-wrap gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            to={ROUTES.PAYMENTS}
+            className="inline-flex items-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-2.5 font-mono text-xs uppercase text-[var(--ink)] hover:border-[var(--accent)]"
+          >
+            <CreditCard className="h-4 w-4 text-[var(--accent)]" />
+            <span>Payment Desk</span>
+          </Link>
+
           <button
             type="button"
             onClick={() => downloadCSV(`forge-house-${tab}.csv`, currentRows)}
@@ -266,22 +283,47 @@ export default function AdminDashboardPage() {
             className="inline-flex items-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-2.5 font-mono text-xs uppercase text-[var(--ink)] hover:border-amber-400"
           >
             <RotateCcw className="h-4 w-4 text-amber-300" />
-            <span>Reset Demo Data</span>
+            <span>Reset Demo</span>
           </button>
 
           <button
             type="button"
-            onClick={() => setDemoAuth((prev) => ({ ...prev, adminSignedIn: false }))}
+            onClick={() => setDemoAuth((prev) => ({ ...prev, staffUser: null }))}
             className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] px-4 py-2.5 font-mono text-xs uppercase text-[var(--ink-muted)]"
           >
             <LogOut className="h-4 w-4" />
-            <span>Exit</span>
+            <span>Sign Out</span>
           </button>
         </div>
       </div>
 
+      {/* Quick Staff Role Switcher */}
+      <div className="mt-5 flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3">
+        <span className="inline-flex items-center gap-1.5 px-2 font-mono text-[11px] uppercase text-[var(--ink-muted)]">
+          <ClipboardList className="h-3.5 w-3.5 text-[var(--accent)]" />
+          Switch Role View:
+        </span>
+        {staffAccounts.map((acc) => {
+          const active = staffUser.staff_id === acc.staff_id;
+          return (
+            <button
+              key={acc.staff_id}
+              type="button"
+              onClick={() => signInStaff(acc)}
+              className={`rounded-full px-3.5 py-1.5 font-mono text-[11px] uppercase transition-colors ${
+                active
+                  ? 'bg-[var(--accent)] font-bold text-[var(--accent-ink)]'
+                  : 'border border-[var(--border)] bg-[var(--bg)] text-[var(--ink-muted)] hover:text-[var(--ink)]'
+              }`}
+            >
+              {acc.roleLabel}
+            </button>
+          );
+        })}
+      </div>
+
       {/* KPI Cards */}
-      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-3xl border border-[var(--border-strong)] bg-[var(--surface)] p-5">
           <p className="font-mono text-[10px] uppercase text-[var(--ink-muted)]">Total Members</p>
           <p className="mt-1 font-display text-4xl">{members.length}</p>
@@ -402,6 +444,7 @@ export default function AdminDashboardPage() {
               { id: 'attendance', label: 'Attendance' },
               { id: 'activities', label: 'Activities' },
               { id: 'assignments', label: 'Assignments' },
+              { id: 'diets', label: 'Diet Plans' },
               { id: 'equipment', label: 'Equipment' },
             ].map((item) => (
               <button
@@ -431,7 +474,6 @@ export default function AdminDashboardPage() {
           </div>
         </div>
 
-        {/* Quick Add Bar for Members or Activities */}
         {tab === 'members' && (
           <form onSubmit={handleAddQuickMember} className="mt-5 grid gap-3 sm:grid-cols-4">
             <input
@@ -472,7 +514,7 @@ export default function AdminDashboardPage() {
               type="text"
               value={activityNote}
               onChange={(e) => setActivityNote(e.target.value)}
-              placeholder="Log a new coach remark or floor check..."
+              placeholder={`Log a ${staffUser.roleLabel.toLowerCase()} note or floor check...`}
               className="flex-1 rounded-xl border border-[var(--border-strong)] bg-[var(--bg)] px-4 py-2 text-xs"
             />
             <button
@@ -485,7 +527,61 @@ export default function AdminDashboardPage() {
           </form>
         )}
 
-        {/* Data Table */}
+        {tab === 'diets' && (
+          <div className="mt-5 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                assignDietToMember({
+                  member_id: Number(assignMemberId),
+                  dplan_id: Number(assignDietId),
+                });
+                const mName =
+                  members.find((m) => m.member_id === Number(assignMemberId))?.full_name ||
+                  assignMemberId;
+                const dName =
+                  dietPlans.find((d) => d.dplan_id === Number(assignDietId))?.plan_name ||
+                  assignDietId;
+                setAssignToast(`Assigned "${dName}" to ${mName}.`);
+              }}
+              className="grid gap-3 sm:grid-cols-3"
+            >
+              <select
+                value={assignMemberId}
+                onChange={(e) => setAssignMemberId(e.target.value)}
+                className="rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-xs"
+              >
+                {members.map((m) => (
+                  <option key={m.member_id} value={m.member_id}>
+                    #{m.member_id} — {m.full_name}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={assignDietId}
+                onChange={(e) => setAssignDietId(e.target.value)}
+                className="rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-xs"
+              >
+                {dietPlans.map((d) => (
+                  <option key={d.dplan_id} value={d.dplan_id}>
+                    {d.plan_name} ({d.calories} kcal)
+                  </option>
+                ))}
+              </select>
+              <button
+                type="submit"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-2 font-mono text-xs font-bold uppercase text-[var(--accent-ink)]"
+              >
+                <Utensils className="h-3.5 w-3.5" />
+                <span>Assign Diet to Member</span>
+              </button>
+            </form>
+            {assignToast && (
+              <p className="mt-2 font-mono text-xs text-[var(--accent)]">{assignToast}</p>
+            )}
+          </div>
+        )}
+
         <div className="mt-6 overflow-x-auto">
           <table className="w-full min-w-[680px] border-collapse text-left text-xs">
             <thead>
@@ -519,7 +615,7 @@ export default function AdminDashboardPage() {
                         </td>
                       );
                     })}
-                  <td className="px-3 py-3 text-right whitespace-nowrap">
+                  <td className="whitespace-nowrap px-3 py-3 text-right">
                     <button
                       type="button"
                       onClick={() => setEditingRow({ ...row })}

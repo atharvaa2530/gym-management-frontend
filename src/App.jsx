@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import ErrorBoundary from './components/ErrorBoundary';
 import MainLayout from './layouts/MainLayout';
 import { ROUTES } from './utils/routes';
 
@@ -14,6 +15,8 @@ const EventDetailPage = lazy(() => import('./pages/EventDetailPage'));
 const FacilitiesPage = lazy(() => import('./pages/FacilitiesPage'));
 const JoinPage = lazy(() => import('./pages/JoinPage'));
 const FindMyPathPage = lazy(() => import('./pages/FindMyPathPage'));
+const AuthPage = lazy(() => import('./pages/AuthPage'));
+const PaymentPage = lazy(() => import('./pages/PaymentPage'));
 const MemberDashboardPage = lazy(() => import('./pages/MemberDashboardPage'));
 const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
@@ -31,27 +34,31 @@ function RouteLoader() {
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <Suspense fallback={<RouteLoader />}>
-        <Routes>
-          <Route element={<MainLayout />}>
-            <Route path={ROUTES.HOME} element={<HomePage />} />
-            <Route path={ROUTES.PROGRAMS} element={<ProgramsPage />} />
-            <Route path={ROUTES.TRAINERS} element={<TrainersPage />} />
-            <Route path={ROUTES.TRAINER_DETAIL} element={<TrainerDetailPage />} />
-            <Route path={ROUTES.MEMBERSHIP} element={<MembershipPage />} />
-            <Route path={ROUTES.SCHEDULE} element={<SchedulePage />} />
-            <Route path={ROUTES.EVENTS} element={<EventsPage />} />
-            <Route path={ROUTES.EVENT_DETAIL} element={<EventDetailPage />} />
-            <Route path={ROUTES.FACILITIES} element={<FacilitiesPage />} />
-            <Route path={ROUTES.JOIN} element={<JoinPage />} />
-            <Route path={ROUTES.FIND_MY_PATH} element={<FindMyPathPage />} />
-            <Route path={ROUTES.MEMBER_DASHBOARD} element={<MemberDashboardPage />} />
-            <Route path={ROUTES.ADMIN_DASHBOARD} element={<AdminDashboardPage />} />
-            <Route path="*" element={<NotFoundPage />} />
-          </Route>
-        </Routes>
-      </Suspense>
-    </BrowserRouter>
+    <ErrorBoundary>
+      <BrowserRouter>
+        <Suspense fallback={<RouteLoader />}>
+          <Routes>
+            <Route element={<MainLayout />}>
+              <Route path={ROUTES.HOME} element={<HomePage />} />
+              <Route path={ROUTES.PROGRAMS} element={<ProgramsPage />} />
+              <Route path={ROUTES.TRAINERS} element={<TrainersPage />} />
+              <Route path={ROUTES.TRAINER_DETAIL} element={<TrainerDetailPage />} />
+              <Route path={ROUTES.MEMBERSHIP} element={<MembershipPage />} />
+              <Route path={ROUTES.SCHEDULE} element={<SchedulePage />} />
+              <Route path={ROUTES.EVENTS} element={<EventsPage />} />
+              <Route path={ROUTES.EVENT_DETAIL} element={<EventDetailPage />} />
+              <Route path={ROUTES.FACILITIES} element={<FacilitiesPage />} />
+              <Route path={ROUTES.JOIN} element={<JoinPage />} />
+              <Route path={ROUTES.FIND_MY_PATH} element={<FindMyPathPage />} />
+              <Route path={ROUTES.AUTH} element={<AuthPage />} />
+              <Route path={ROUTES.PAYMENTS} element={<PaymentPage />} />
+              <Route path={ROUTES.MEMBER_DASHBOARD} element={<MemberDashboardPage />} />
+              <Route path={ROUTES.ADMIN_DASHBOARD} element={<AdminDashboardPage />} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Route>
+          </Routes>
+        </Suspense>
+      </BrowserRouter>
+    </ErrorBoundary>
   );
 }

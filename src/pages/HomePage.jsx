@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import {
@@ -9,12 +9,16 @@ import {
   Sparkles,
   User,
 } from 'lucide-react';
+import DepthCarousel from '../components/DepthCarousel';
 import GymAtmosphereCanvas from '../components/GymAtmosphereCanvas';
 import IntensitySwitcher from '../components/IntensitySwitcher';
-import LiveFloorPulse from '../components/LiveFloorPulse';
-import RunnerTrackCurve, { STAGE_TS } from '../components/RunnerTrackCurve';
+import LiveFloorRadarModal from '../components/LiveFloorRadarModal';
+import RunnerTrackCurve from '../components/RunnerTrackCurve';
 import TrainingPathWidget from '../components/TrainingPathWidget';
+import ZoneDepthCard from '../components/ZoneDepthCard';
 import { useForgeData } from '../context/ForgeContext';
+import { HERO_ZONES } from '../data/zones';
+import { useScrollScene } from '../hooks';
 import { ROUTES } from '../utils/routes';
 
 const MOTIVATIONAL_MANTRAS = [
@@ -82,16 +86,26 @@ const PAGE_PORTALS = [
   },
 ];
 
-const CHECKPOINT_LABELS = ['BARBELL PIT', 'COMBAT TURF', 'ENGINE & DIET', 'RECOVERY & CLUB'];
-
 export default function HomePage() {
-  const { trainers, workoutPlans, events } = useForgeData();
+  const { trainers, workoutPlans, events, attendance, equipment } = useForgeData();
   const [mantraIdx, setMantraIdx] = useState(0);
-  const [runnerProgress, setRunnerProgress] = useState(0);
-  const [runnerDir, setRunnerDir] = useState(1);
-  const [activeStage, setActiveStage] = useState(0);
-  const trackRef = useRef(null);
-  const prevProgressRef = useRef(0);
+  const [radarOpen, setRadarOpen] = useState(false);
+
+  const sectionRef = useRef(null);
+  const runnerRef = useRef(null);
+  const carouselRef = useRef(null);
+  const watermarkRef = useRef(null);
+
+  const { activeIndex, hasScrolled, reducedMotion, scrollToIndex } = useScrollScene({
+    sectionRef,
+    runnerRef,
+    carouselRef,
+    watermarkRef,
+    cardCount: HERO_ZONES.length,
+    stickyTop: 64,
+  });
+
+  const activeZone = HERO_ZONES[activeIndex] || HERO_ZONES[0];
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -100,78 +114,40 @@ export default function HomePage() {
     return () => clearInterval(timer);
   }, []);
 
-  useEffect(() => {
-    let rafId = 0;
+  const totalOnFloor = useMemo(() => 22 + (attendance.length % 5), [attendance.length]);
 
-    const updateFromScroll = () => {
-      rafId = 0;
-      const track = trackRef.current;
-      if (!track || window.innerWidth < 1024) return;
+  const handleOpenRadar = useCallback(() => setRadarOpen(true), []);
+  const handleCloseRadar = useCallback(() => setRadarOpen(false), []);
 
-      const stickyOffset = 64; // matches Navbar h-16
-      const stickyHeight = window.innerHeight - stickyOffset;
-      const maxTravel = track.offsetHeight - stickyHeight;
-      if (maxTravel <= 20) return;
-
-      const rect = track.getBoundingClientRect();
-      const passed = Math.min(maxTravel, Math.max(0, stickyOffset - rect.top));
-      const next = Math.max(0, Math.min(1, passed / maxTravel));
-
-      if (Math.abs(next - prevProgressRef.current) > 0.0005) {
-        setRunnerDir(next >= prevProgressRef.current ? 1 : -1);
-        prevProgressRef.current = next;
-        setRunnerProgress(next);
-      }
-
-      const stage =
-        next < 0.17 ? 0 : next < 0.5 ? 1 : next < 0.83 ? 2 : 3;
-      setActiveStage(stage);
-    };
-
-    const onScrollOrResize = () => {
-      if (!rafId) {
-        rafId = requestAnimationFrame(updateFromScroll);
-      }
-    };
-
-    updateFromScroll();
-    window.addEventListener('scroll', onScrollOrResize, { passive: true });
-    window.addEventListener('resize', onScrollOrResize, { passive: true });
-    return () => {
-      if (rafId) cancelAnimationFrame(rafId);
-      window.removeEventListener('scroll', onScrollOrResize);
-      window.removeEventListener('resize', onScrollOrResize);
-    };
-  }, []);
-
-  const handleSelectStage = useCallback((stageIdx) => {
-    const clampedIdx = Math.max(0, Math.min(STAGE_TS.length - 1, stageIdx));
-    const targetT = STAGE_TS[clampedIdx];
-    const track = trackRef.current;
-
-    if (track && window.innerWidth >= 1024) {
-      const stickyOffset = 64;
-      const stickyHeight = window.innerHeight - stickyOffset;
-      const maxTravel = track.offsetHeight - stickyHeight;
-      if (maxTravel > 20) {
-        const trackTopDoc = track.getBoundingClientRect().top + window.scrollY;
-        const targetY = Math.max(0, trackTopDoc - stickyOffset + targetT * maxTravel);
-        window.scrollTo({ top: targetY, behavior: 'smooth' });
-        return;
-      }
-    }
-
-    setRunnerDir(targetT >= prevProgressRef.current ? 1 : -1);
-    prevProgressRef.current = targetT;
-    setRunnerProgress(targetT);
-    setActiveStage(clampedIdx);
-  }, []);
+  const renderZoneCard = useCallback(
+    (zone, idx, isActive) => (
+      <ZoneDepthCard
+        zone={zone}
+        index={idx}
+        isActive={isActive}
+        totalOnFloor={totalOnFloor}
+        showScrollHint={!hasScrolled}
+        onSelectZone={scrollToIndex}
+        onOpenRadar={handleOpenRadar}
+      />
+    ),
+    [totalOnFloor, hasScrolled, scrollToIndex, handleOpenRadar]
+  );
 
   return (
     <div className="overflow-x-clip">
-      {/* CHAPTER 1: SCROLL-LOCKED VIDEO HERO + RUNNER TRACK + LIVE FACILITY BOX */}
-      <div ref={trackRef} className="relative lg:h-[280vh]">
-        <section className="relative flex min-h-[calc(100svh-4rem)] items-center border-b border-[var(--border)] bg-[#0E0F0D] py-5 sm:py-6 lg:sticky lg:top-16 lg:h-[calc(100svh-4rem)]">
+      {/* CHAPTER 1: SCROLL-DRIVEN HERO (RUNNER PATH + DEPTH CAROUSEL) */}
+      <section
+        ref={sectionRef}
+        className={reducedMotion ? 'relative' : 'relative h-[500vh]'}
+      >
+        <div
+          className={
+            reducedMotion
+              ? 'relative flex min-h-[calc(100svh-4rem)] items-center overflow-hidden border-b border-[var(--border)] bg-[#0E0F0D] py-6'
+              : 'sticky top-16 flex h-[calc(100svh-4rem)] items-center overflow-hidden border-b border-[var(--border)] bg-[#0E0F0D] py-3 sm:py-5 min-[900px]:py-4'
+          }
+        >
           <div className="absolute inset-0 overflow-hidden">
             <video
               autoPlay
@@ -179,7 +155,7 @@ export default function HomePage() {
               muted
               playsInline
               poster="/images/gym-17.jpeg"
-              className="h-full w-full object-cover object-center opacity-55"
+              className="h-full w-full object-cover object-center opacity-50"
             >
               <source src="/videos/forge-hero.mp4" type="video/mp4" />
             </video>
@@ -187,119 +163,95 @@ export default function HomePage() {
             <GymAtmosphereCanvas />
 
             <div
-              className="absolute inset-0"
+              className="absolute inset-0 transition-[background] duration-500"
               style={{
-                background:
-                  'radial-gradient(circle at 72% 30%, rgba(212,255,63,0.16), transparent 48%), linear-gradient(180deg, rgba(14,15,13,0.55) 0%, rgba(14,15,13,0.82) 72%, var(--bg) 100%)',
+                background: `radial-gradient(circle at 72% 32%, ${activeZone.glowColor}, transparent 52%), linear-gradient(180deg, rgba(14,15,13,0.58) 0%, rgba(14,15,13,0.84) 72%, var(--bg) 100%)`,
               }}
             />
           </div>
 
           <div
+            ref={watermarkRef}
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-6 select-none text-center font-display text-[17vw] leading-[0.8] tracking-tight text-[#F4F1E8]/[0.045]"
+            className="pointer-events-none absolute inset-x-0 top-6 select-none text-center font-display text-[17vw] leading-[0.8] tracking-tight text-[#F4F1E8]/[0.045] will-change-transform"
           >
             FORGE HOUSE
           </div>
 
-          <div className="relative mx-auto grid w-full max-w-[1440px] items-center gap-6 px-5 sm:px-8 lg:grid-cols-12 lg:gap-8 lg:px-12 xl:gap-10">
-            <div className="lg:col-span-6">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <div className="inline-flex min-h-[30px] items-center gap-2 rounded-full border border-[#F4F1E8]/25 bg-[#0E0F0D]/85 px-3.5 py-1 backdrop-blur-md">
-                  <span className="h-2 w-2 animate-ping rounded-full bg-[var(--accent)]" />
-                  <AnimatePresence mode="wait">
-                    <motion.span
-                      key={mantraIdx}
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -6 }}
-                      transition={{ duration: 0.28 }}
-                      className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--accent)]"
-                    >
-                      {MOTIVATIONAL_MANTRAS[mantraIdx]}
-                    </motion.span>
-                  </AnimatePresence>
-                </div>
-
-                <span className="hidden rounded-full border border-[var(--accent)]/30 bg-[#0E0F0D]/75 px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-[#F4F1E8]/80 lg:inline-flex">
-                  {runnerProgress >= 0.96
-                    ? 'TRACK COMPLETE • SCROLL TO CONTINUE'
-                    : `SCROLL TO RUN • 0${activeStage + 1} ${CHECKPOINT_LABELS[activeStage]}`}
-                </span>
+          <div className="relative mx-auto grid w-full max-w-[1640px] items-center gap-6 px-6 sm:px-10 min-[900px]:grid-cols-12 min-[900px]:gap-6 lg:px-14 xl:gap-8 xl:px-16">
+            <div className="min-[900px]:col-span-5 min-[900px]:pl-3 lg:pl-6 xl:pl-8">
+              <div className="inline-flex min-h-[34px] items-center gap-2.5 rounded-full border border-[#F4F1E8]/25 bg-[#0E0F0D]/85 px-4 py-1.5 backdrop-blur-md">
+                <span className="h-2 w-2 animate-ping rounded-full bg-[var(--accent)]" />
+                <AnimatePresence mode="wait">
+                  <motion.span
+                    key={mantraIdx}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.28 }}
+                    className="font-mono text-xs uppercase tracking-[0.16em] text-[var(--accent)]"
+                  >
+                    {MOTIVATIONAL_MANTRAS[mantraIdx]}
+                  </motion.span>
+                </AnimatePresence>
               </div>
 
-              <div className="relative mt-[clamp(0.65rem,1.8vh,1.1rem)]">
+              <div className="relative mt-3 min-[900px]:mt-[clamp(0.75rem,2vh,1.35rem)]">
                 <RunnerTrackCurve
-                  progress={runnerProgress}
-                  direction={runnerDir}
-                  activeStage={activeStage}
-                  onSelectStage={handleSelectStage}
+                  ref={runnerRef}
+                  activeIndex={activeIndex}
+                  onSelectStage={scrollToIndex}
                 />
 
-                <motion.h1
-                  initial={{ opacity: 0, y: 22 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.55, delay: 0.1 }}
-                  className="font-display text-[clamp(2.55rem,min(4.25vw,8.4vh),4.75rem)] uppercase leading-[0.89] tracking-tight text-[#F4F1E8]"
-                >
+                <h1 className="font-display text-[clamp(2.85rem,min(4.8vw,9.6vh),5.45rem)] uppercase leading-[0.88] tracking-tight text-[#F4F1E8]">
                   IRON SHARPENS
                   <span className="block text-[var(--accent)]">IRON.</span>
                   <span className="mt-1 block text-[#F4F1E8]/90">
                     BUILT IN THE DARK.
                   </span>
-                </motion.h1>
+                </h1>
               </div>
 
-              <motion.p
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.22 }}
-                className="mt-[clamp(0.65rem,1.8vh,1.1rem)] max-w-md text-sm leading-relaxed text-[#F4F1E8]/85 sm:text-[15px]"
-              >
+              <p className="mt-3.5 max-w-lg text-sm leading-relaxed text-[#F4F1E8]/85 sm:text-base min-[900px]:mt-[clamp(0.9rem,2.2vh,1.4rem)] min-[900px]:text-[18px]">
                 Calibrated Olympic steel, combat turf conditioning, tailored macro blueprints, and
                 live floor coaching—built to turn raw discipline into measurable PRs.
-              </motion.p>
+              </p>
 
-              <motion.div
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.28 }}
-                className="mt-[clamp(0.85rem,2.2vh,1.4rem)] flex flex-wrap items-center gap-3"
-              >
+              <div className="mt-5 flex flex-wrap items-center gap-3.5 min-[900px]:mt-[clamp(1.1rem,2.6vh,1.75rem)]">
                 <Link
                   to={ROUTES.FIND_MY_PATH}
-                  className="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-6 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-[var(--accent-ink)] transition-transform hover:scale-[1.03] sm:py-3"
+                  className="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-7 py-3.5 font-mono text-[13px] font-bold uppercase tracking-wider text-[var(--accent-ink)] transition-transform hover:scale-[1.03]"
                 >
                   <span>Start Your Path</span>
                   <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
                 <Link
                   to={ROUTES.PROGRAMS}
-                  className="inline-flex items-center gap-2 rounded-full border border-[#F4F1E8]/35 bg-[#0E0F0D]/80 px-5 py-2.5 font-mono text-xs uppercase tracking-wider text-[#F4F1E8] backdrop-blur transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)] sm:py-3"
+                  className="inline-flex items-center gap-2 rounded-full border border-[#F4F1E8]/35 bg-[#0E0F0D]/80 px-6 py-3.5 font-mono text-[13px] uppercase tracking-wider text-[#F4F1E8] backdrop-blur transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
                 >
                   <span>Explore Programs</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
-              </motion.div>
+              </div>
 
-              <div className="mt-[clamp(0.85rem,2.4vh,1.6rem)] flex flex-wrap items-center gap-3.5">
-                <div className="flex -space-x-2.5">
+              <div className="mt-5 hidden flex-wrap items-center gap-4 sm:flex min-[900px]:mt-[clamp(1.1rem,2.8vh,1.9rem)]">
+                <div className="flex -space-x-3">
                   {['/images/gym-10.jpg', '/images/gym-03.webp', '/images/gym-19.jpeg', '/images/gym-09.jpg'].map(
                     (src, idx) => (
                       <img
                         key={src}
                         src={src}
                         alt={`Forge House athlete ${idx + 1}`}
-                        className="h-9 w-9 rounded-full border-2 border-[#0E0F0D] object-cover"
+                        className="h-10 w-10 rounded-full border-2 border-[#0E0F0D] object-cover"
                       />
                     )
                   )}
                 </div>
                 <div>
-                  <p className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--accent)]">
+                  <p className="font-mono text-[13px] font-bold uppercase tracking-wider text-[var(--accent)]">
                     +420 ACTIVE LIFTERS
                   </p>
-                  <p className="text-xs text-[#F4F1E8]/75">
+                  <p className="text-[13px] text-[#F4F1E8]/75">
                     {trainers.length} coaches on deck • {workoutPlans.length} structured programs •{' '}
                     {events.length} upcoming events
                   </p>
@@ -307,20 +259,52 @@ export default function HomePage() {
               </div>
             </div>
 
-            <motion.div
-              initial={{ opacity: 0, scale: 0.96 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.6, delay: 0.15 }}
-              className="lg:col-span-6"
-            >
-              <LiveFloorPulse
-                activeStage={activeStage}
-                onSelectStage={handleSelectStage}
-              />
-            </motion.div>
+            <div className="min-[900px]:col-span-7">
+              {reducedMotion ? (
+                <div className="mx-auto w-full max-w-[600px]">
+                  <ZoneDepthCard
+                    zone={activeZone}
+                    index={activeIndex}
+                    isActive
+                    totalOnFloor={totalOnFloor}
+                    showScrollHint={false}
+                    onSelectZone={scrollToIndex}
+                    onOpenRadar={handleOpenRadar}
+                  />
+                </div>
+              ) : (
+                <div className="relative h-[360px] w-full sm:h-[420px] min-[900px]:h-[calc(100svh-5rem)]">
+                  <DepthCarousel
+                    ref={carouselRef}
+                    items={HERO_ZONES}
+                    scrollDriven
+                    cardWidth={740}
+                    cardHeight={570}
+                    radius={30}
+                    depth={150}
+                    spread={76}
+                    tilt={13}
+                    tiltDirection="right"
+                    visibleCards={3}
+                    falloff={0.22}
+                    blur={1.5}
+                    showControls={false}
+                    showIndicators={false}
+                    onRequestIndex={scrollToIndex}
+                    renderItem={renderZoneCard}
+                  />
+                </div>
+              )}
+            </div>
           </div>
-        </section>
-      </div>
+        </div>
+      </section>
+
+      <LiveFloorRadarModal
+        open={radarOpen}
+        onClose={handleCloseRadar}
+        equipment={equipment}
+      />
 
       {/* KINETIC TICKER */}
       <div className="overflow-hidden border-b border-[var(--border)] bg-[var(--accent)] py-3 text-[var(--accent-ink)]">

@@ -1,4 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+} from 'react';
+import gsap from 'gsap';
 
 const TRACK_PATH = 'M 28 92 C 108 42, 188 94, 260 66 C 332 36, 412 84, 492 48';
 export const STAGE_TS = [0, 1 / 3, 2 / 3, 1];
@@ -10,87 +18,263 @@ const FALLBACK_STATIONS = [
   { x: 492, y: 48 },
 ];
 
-export default function RunnerTrackCurve({
-  progress = 0,
-  direction = 1,
-  activeStage = 0,
-  onSelectStage,
-}) {
-  const pathRef = useRef(null);
-  const [totalLen, setTotalLen] = useState(520);
-  const [stations, setStations] = useState(FALLBACK_STATIONS);
+const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
 
-  useEffect(() => {
+const RunnerTrackCurve = forwardRef(function RunnerTrackCurve(
+  { activeIndex = 0, onSelectStage },
+  ref
+) {
+  const pathRef = useRef(null);
+  const trailRef = useRef(null);
+  const runnerGroupRef = useRef(null);
+  const bounceGroupRef = useRef(null);
+  const torsoGroupRef = useRef(null);
+  const streaksRef = useRef(null);
+  const streak1Ref = useRef(null);
+  const streak2Ref = useRef(null);
+  const streak3Ref = useRef(null);
+
+  const backArmRef = useRef(null);
+  const backElbowRef = useRef(null);
+  const backLegRef = useRef(null);
+  const backKneeRef = useRef(null);
+  const frontLegRef = useRef(null);
+  const frontKneeRef = useRef(null);
+  const frontArmRef = useRef(null);
+  const frontElbowRef = useRef(null);
+
+  const stationGroupRefs = useRef([]);
+  const stationRingRefs = useRef([]);
+  const stationDotRefs = useRef([]);
+  const stationLabelRefs = useRef([]);
+
+  const lenRef = useRef(520);
+  const progressRef = useRef(0);
+  const phaseRef = useRef(0.55);
+  const dirRef = useRef(1);
+  const runBlendRef = useRef(0);
+  const lastMoveTimeRef = useRef(0);
+  const activeIdxRef = useRef(activeIndex);
+
+  activeIdxRef.current = activeIndex;
+
+  const applyLimbPose = useCallback((blend) => {
+    const phase = phaseRef.current;
+    const sinP = Math.sin(phase);
+    const cosP = Math.cos(phase);
+
+    // Blend between calm ready idle pose (blend=0) and full stride (blend=1)
+    const frontThighDeg = -4 * (1 - blend) + -sinP * 38 * blend;
+    const frontKneeDeg = 8 * (1 - blend) + (32 + cosP * 28) * blend;
+    const backThighDeg = 5 * (1 - blend) + sinP * 38 * blend;
+    const backKneeDeg = 6 * (1 - blend) + (32 - cosP * 28) * blend;
+
+    const frontArmDeg = 6 * (1 - blend) + sinP * 34 * blend;
+    const frontElbowDeg = -28 * (1 - blend) + (-76 + sinP * 10) * blend;
+    const backArmDeg = -8 * (1 - blend) + -sinP * 34 * blend;
+    const backElbowDeg = -22 * (1 - blend) + (-76 - sinP * 10) * blend;
+
+    const bounceY = -Math.abs(sinP) * 1.9 * blend;
+    const leanDeg = 2 * (1 - blend) + (10 + Math.abs(sinP) * 3) * blend;
+
+    bounceGroupRef.current?.setAttribute('transform', `translate(0, ${bounceY.toFixed(2)})`);
+    torsoGroupRef.current?.setAttribute(
+      'transform',
+      `translate(-1.5, -14.5) rotate(${leanDeg.toFixed(2)})`
+    );
+
+    backArmRef.current?.setAttribute(
+      'transform',
+      `translate(0.5, -24.5) rotate(${backArmDeg.toFixed(2)})`
+    );
+    backElbowRef.current?.setAttribute(
+      'transform',
+      `translate(0, 5.6) rotate(${backElbowDeg.toFixed(2)})`
+    );
+    backLegRef.current?.setAttribute(
+      'transform',
+      `translate(-1.5, -14.5) rotate(${backThighDeg.toFixed(2)})`
+    );
+    backKneeRef.current?.setAttribute(
+      'transform',
+      `translate(0.2, 7.6) rotate(${backKneeDeg.toFixed(2)})`
+    );
+
+    frontLegRef.current?.setAttribute(
+      'transform',
+      `translate(-1.2, -14.5) rotate(${frontThighDeg.toFixed(2)})`
+    );
+    frontKneeRef.current?.setAttribute(
+      'transform',
+      `translate(0.2, 7.6) rotate(${frontKneeDeg.toFixed(2)})`
+    );
+    frontArmRef.current?.setAttribute(
+      'transform',
+      `translate(1.4, -24.5) rotate(${frontArmDeg.toFixed(2)})`
+    );
+    frontElbowRef.current?.setAttribute(
+      'transform',
+      `translate(0, 5.6) rotate(${frontElbowDeg.toFixed(2)})`
+    );
+
+    if (streaksRef.current) {
+      streaksRef.current.setAttribute('opacity', (blend * 0.85).toFixed(2));
+      const lenBoost = blend * 6;
+      streak1Ref.current?.setAttribute('x2', (-16 - lenBoost).toFixed(1));
+      streak2Ref.current?.setAttribute('x2', (-20 - lenBoost * 1.2).toFixed(1));
+      streak3Ref.current?.setAttribute('x2', (-14 - lenBoost * 0.8).toFixed(1));
+    }
+  }, []);
+
+  const applyTrackVisuals = useCallback((rawProgress) => {
+    const p = clamp(rawProgress, 0, 1);
+    const len = lenRef.current;
+    const pathEl = pathRef.current;
+
+    if (trailRef.current) {
+      trailRef.current.style.strokeDasharray = `${len}`;
+      trailRef.current.style.strokeDashoffset = `${(len * (1 - p)).toFixed(2)}`;
+    }
+
+    if (pathEl && typeof pathEl.getPointAtLength === 'function' && len > 0) {
+      const dist = p * len;
+      const pt = pathEl.getPointAtLength(dist);
+      const ahead = pathEl.getPointAtLength(Math.min(len, dist + 3));
+      const behind = pathEl.getPointAtLength(Math.max(0, dist - 3));
+      const rawAngle =
+        (Math.atan2(ahead.y - behind.y, ahead.x - behind.x) * 180) / Math.PI;
+      const clampedAngle = clamp(rawAngle * 0.4, -18, 18);
+
+      runnerGroupRef.current?.setAttribute(
+        'transform',
+        `translate(${pt.x.toFixed(2)}, ${pt.y.toFixed(2)}) rotate(${clampedAngle.toFixed(2)}) scale(${dirRef.current}, 1)`
+      );
+    }
+
+    const currentNode = clamp(Math.round(p * (STAGE_TS.length - 1)), 0, STAGE_TS.length - 1);
+    for (let i = 0; i < STAGE_TS.length; i++) {
+      const threshold = STAGE_TS[i];
+      const isPassed = p >= threshold - 0.015;
+      const isCurrent = i === currentNode;
+
+      const dot = stationDotRefs.current[i];
+      if (dot) {
+        dot.setAttribute('r', isCurrent ? '5.8' : '4.5');
+        dot.setAttribute('fill', isPassed ? '#D4FF3F' : '#141612');
+        dot.setAttribute(
+          'stroke',
+          isPassed ? '#0E0F0D' : 'rgba(244, 241, 232, 0.58)'
+        );
+      }
+
+      const ring = stationRingRefs.current[i];
+      if (ring) {
+        ring.setAttribute('opacity', isCurrent ? '1' : '0');
+      }
+
+      const label = stationLabelRefs.current[i];
+      if (label) {
+        label.setAttribute(
+          'fill',
+          isCurrent ? '#D4FF3F' : isPassed ? 'rgba(212, 255, 63, 0.72)' : 'rgba(244, 241, 232, 0.58)'
+        );
+        label.setAttribute('font-weight', isCurrent ? '700' : '400');
+      }
+    }
+  }, []);
+
+  useLayoutEffect(() => {
     const pathEl = pathRef.current;
     if (!pathEl || typeof pathEl.getTotalLength !== 'function') return;
 
     const len = pathEl.getTotalLength();
     if (!len) return;
-    setTotalLen(len);
-    setStations(
-      STAGE_TS.map((t) => {
-        const pt = pathEl.getPointAtLength(t * len);
-        return { x: pt.x, y: pt.y };
-      })
-    );
-  }, []);
+    lenRef.current = len;
 
-  const runnerPose = useMemo(() => {
-    const clamped = Math.max(0, Math.min(1, progress));
-    const pathEl = pathRef.current;
-    if (!pathEl || typeof pathEl.getPointAtLength !== 'function' || !totalLen) {
-      const idx = Math.min(2, Math.floor(clamped * 3));
-      const localT = clamped * 3 - idx;
-      const a = FALLBACK_STATIONS[idx];
-      const b = FALLBACK_STATIONS[idx + 1];
-      return {
-        x: a.x + (b.x - a.x) * localT,
-        y: a.y + (b.y - a.y) * localT,
-        angle: 0,
-      };
-    }
+    STAGE_TS.forEach((t, idx) => {
+      const pt = pathEl.getPointAtLength(t * len);
+      stationGroupRefs.current[idx]?.setAttribute(
+        'transform',
+        `translate(${pt.x.toFixed(2)}, ${pt.y.toFixed(2)})`
+      );
+    });
 
-    const dist = clamped * totalLen;
-    const pt = pathEl.getPointAtLength(dist);
-    const ahead = pathEl.getPointAtLength(Math.min(totalLen, dist + 3));
-    const behind = pathEl.getPointAtLength(Math.max(0, dist - 3));
-    const rawAngle =
-      (Math.atan2(ahead.y - behind.y, ahead.x - behind.x) * 180) / Math.PI;
+    applyTrackVisuals(progressRef.current);
+    applyLimbPose(runBlendRef.current);
+  }, [applyLimbPose, applyTrackVisuals]);
 
-    return {
-      x: pt.x,
-      y: pt.y,
-      angle: Math.max(-18, Math.min(18, rawAngle * 0.4)),
+  useEffect(() => {
+    const tick = () => {
+      const elapsedSinceMove = performance.now() - lastMoveTimeRef.current;
+      const targetBlend = elapsedSinceMove < 120 ? 1 : 0;
+      const current = runBlendRef.current;
+      const next = current + (targetBlend - current) * 0.14;
+
+      if (Math.abs(next - current) > 0.002) {
+        runBlendRef.current = next < 0.01 && targetBlend === 0 ? 0 : next;
+        applyLimbPose(runBlendRef.current);
+      }
     };
-  }, [progress, totalLen]);
 
-  // Anatomical running stride driven directly by scroll progress
-  const phase = progress * Math.PI * 14 + 0.55;
-  const sinP = Math.sin(phase);
-  const cosP = Math.cos(phase);
+    gsap.ticker.add(tick);
+    return () => gsap.ticker.remove(tick);
+  }, [applyLimbPose]);
 
-  // Legs: negative rotates forward (+X), positive knee bend tucks shin backward
-  const frontThighDeg = -sinP * 38;
-  const frontKneeDeg = 32 + cosP * 28;
-  const backThighDeg = sinP * 38;
-  const backKneeDeg = 32 - cosP * 28;
+  useImperativeHandle(
+    ref,
+    () => ({
+      setProgress(nextProgress, velocity = 0) {
+        const clamped = clamp(nextProgress, 0, 1);
+        const delta = clamped - progressRef.current;
 
-  // Arms: counter-swing to legs, forearm bends forward (negative deg)
-  const frontArmDeg = sinP * 34;
-  const frontElbowDeg = -76 + sinP * 10;
-  const backArmDeg = -sinP * 34;
-  const backElbowDeg = -76 - sinP * 10;
+        if (Math.abs(delta) > 0.00015 || Math.abs(velocity) > 12) {
+          if (Math.abs(delta) > 0.0001) {
+            dirRef.current = delta >= 0 ? 1 : -1;
+          } else if (Math.abs(velocity) > 12) {
+            dirRef.current = velocity >= 0 ? 1 : -1;
+          }
 
-  // Subtle vertical stride bounce & forward sprint torso lean
-  const bounceY = -Math.abs(sinP) * 1.9;
-  const leanDeg = 10 + Math.abs(sinP) * 3;
-  const isMoving = progress > 0.01 && progress < 0.99;
+          // Advance stride proportional to path movement + scroll velocity
+          phaseRef.current += Math.abs(delta) * 44 + Math.min(0.28, Math.abs(velocity) * 0.00004);
+          lastMoveTimeRef.current = performance.now();
+          runBlendRef.current = Math.min(1, runBlendRef.current + 0.32);
+        }
+
+        progressRef.current = clamped;
+        applyTrackVisuals(clamped);
+        applyLimbPose(runBlendRef.current);
+      },
+    }),
+    [applyLimbPose, applyTrackVisuals]
+  );
+
+  // Sync dot highlights when controlled externally in reduced-motion mode
+  useEffect(() => {
+    for (let i = 0; i < STAGE_TS.length; i++) {
+      const isPassed = i <= activeIndex;
+      const isCurrent = i === activeIndex;
+      const dot = stationDotRefs.current[i];
+      if (dot && runBlendRef.current === 0 && progressRef.current === 0 && activeIndex > 0) {
+        dot.setAttribute('r', isCurrent ? '5.8' : '4.5');
+        dot.setAttribute('fill', isPassed ? '#D4FF3F' : '#141612');
+        dot.setAttribute(
+          'stroke',
+          isPassed ? '#0E0F0D' : 'rgba(244, 241, 232, 0.58)'
+        );
+        stationRingRefs.current[i]?.setAttribute('opacity', isCurrent ? '1' : '0');
+        stationLabelRefs.current[i]?.setAttribute(
+          'fill',
+          isCurrent ? '#D4FF3F' : isPassed ? 'rgba(212, 255, 63, 0.72)' : 'rgba(244, 241, 232, 0.58)'
+        );
+      }
+    }
+  }, [activeIndex]);
 
   return (
-    <div className="mb-3 w-full max-w-[470px] sm:mb-4">
+    <div className="mb-3 w-full max-w-[540px] sm:mb-4">
       <svg
         viewBox="0 0 520 124"
-        className="block h-[clamp(5.4rem,13.5vh,7.75rem)] w-full overflow-visible"
+        className="block h-[clamp(5.5rem,14vh,8.25rem)] w-full overflow-visible"
         fill="none"
         aria-label="Interactive training path with 4 gym facility checkpoints"
       >
@@ -119,101 +303,101 @@ export default function RunnerTrackCurve({
 
         {/* Illuminated neon progress trail */}
         <path
+          ref={trailRef}
           d={TRACK_PATH}
           stroke="#D4FF3F"
           strokeWidth="3"
           strokeLinecap="round"
-          strokeDasharray={totalLen}
-          strokeDashoffset={totalLen * (1 - Math.max(0, Math.min(1, progress)))}
           filter="url(#trackNeonGlow)"
         />
 
-        {/* 4 Milestone Points on the Line */}
-        {stations.map((pt, idx) => {
-          const isReached = progress >= STAGE_TS[idx] - 0.04;
-          const isActive = activeStage === idx;
-          return (
-            <g
-              key={idx}
-              transform={`translate(${pt.x}, ${pt.y})`}
-              onClick={() => onSelectStage?.(idx)}
-              className="cursor-pointer"
-              role="button"
-              tabIndex={0}
-              aria-label={`Jump to gym checkpoint ${idx + 1}`}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  onSelectStage?.(idx);
-                }
-              }}
+        {/* 4 Milestone Points on the Line (0, 1/3, 2/3, 1) */}
+        {FALLBACK_STATIONS.map((pt, idx) => (
+          <g
+            key={idx}
+            ref={(el) => (stationGroupRefs.current[idx] = el)}
+            transform={`translate(${pt.x}, ${pt.y})`}
+            onClick={() => onSelectStage?.(idx)}
+            className="cursor-pointer focus:outline-none"
+            role="button"
+            tabIndex={0}
+            aria-label={`Jump to gym checkpoint ${idx + 1}`}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onSelectStage?.(idx);
+              }
+            }}
+          >
+            <circle r="17" fill="transparent" />
+
+            <circle
+              ref={(el) => (stationRingRefs.current[idx] = el)}
+              r="11.5"
+              fill="rgba(212, 255, 63, 0.2)"
+              stroke="rgba(212, 255, 63, 0.75)"
+              strokeWidth="1.2"
+              opacity={idx === 0 ? '1' : '0'}
+            />
+
+            <circle
+              ref={(el) => (stationDotRefs.current[idx] = el)}
+              r={idx === 0 ? 5.8 : 4.5}
+              fill={idx === 0 ? '#D4FF3F' : '#141612'}
+              stroke={idx === 0 ? '#0E0F0D' : 'rgba(244, 241, 232, 0.58)'}
+              strokeWidth="1.7"
+            />
+
+            <text
+              ref={(el) => (stationLabelRefs.current[idx] = el)}
+              y="19"
+              textAnchor="middle"
+              fill={idx === 0 ? '#D4FF3F' : 'rgba(244, 241, 232, 0.58)'}
+              fontSize="9.5"
+              fontFamily="Space Mono, monospace"
+              fontWeight={idx === 0 ? '700' : '400'}
+              letterSpacing="0.08em"
             >
-              {/* Transparent hit target */}
-              <circle r="17" fill="transparent" />
+              0{idx + 1}
+            </text>
+          </g>
+        ))}
 
-              {isActive && (
-                <circle
-                  r="11.5"
-                  fill="rgba(212, 255, 63, 0.2)"
-                  stroke="rgba(212, 255, 63, 0.75)"
-                  strokeWidth="1.2"
-                />
-              )}
-
-              <circle
-                r={isActive ? 5.8 : 4.5}
-                fill={isReached ? '#D4FF3F' : '#141612'}
-                stroke={isReached ? '#0E0F0D' : 'rgba(244, 241, 232, 0.58)'}
-                strokeWidth="1.7"
-              />
-
-              <text
-                y="19"
-                textAnchor="middle"
-                fill={isActive ? '#D4FF3F' : 'rgba(244, 241, 232, 0.6)'}
-                fontSize="9.5"
-                fontFamily="Space Mono, monospace"
-                fontWeight={isActive ? '700' : '400'}
-                letterSpacing="0.08em"
-              >
-                0{idx + 1}
-              </text>
-            </g>
-          );
-        })}
-
-        {/* Articulated Realistic Small Athlete Runner */}
+        {/* Articulated Athlete Runner */}
         <g
-          transform={`translate(${runnerPose.x}, ${runnerPose.y}) rotate(${runnerPose.angle}) scale(${direction}, 1)`}
+          ref={runnerGroupRef}
+          transform="translate(28, 92) rotate(0) scale(1, 1)"
           className="pointer-events-none"
         >
-          {/* Ground contact glow */}
           <ellipse cx="0" cy="0.5" rx="11" ry="3.2" fill="url(#runnerFootGlow)" />
 
-          {/* Dynamic speed streaks trailing behind runner */}
-          <g opacity={isMoving ? 0.85 : 0.45}>
+          {/* Velocity-reactive speed streaks */}
+          <g ref={streaksRef} opacity="0">
             <line
+              ref={streak1Ref}
               x1="-12"
               y1="-25"
-              x2={isMoving ? '-22' : '-17'}
+              x2="-16"
               y2="-25"
               stroke="#D4FF3F"
               strokeWidth="1.2"
               strokeLinecap="round"
             />
             <line
+              ref={streak2Ref}
               x1="-14"
               y1="-19"
-              x2={isMoving ? '-27' : '-20'}
+              x2="-20"
               y2="-19"
               stroke="rgba(244, 241, 232, 0.55)"
               strokeWidth="1"
               strokeLinecap="round"
             />
             <line
+              ref={streak3Ref}
               x1="-11"
               y1="-13"
-              x2={isMoving ? '-19' : '-15'}
+              x2="-14"
               y2="-13"
               stroke="rgba(212, 255, 63, 0.45)"
               strokeWidth="1"
@@ -221,16 +405,16 @@ export default function RunnerTrackCurve({
             />
           </g>
 
-          <g transform={`translate(0, ${bounceY})`}>
-            {/* BACK ARM (behind torso) */}
-            <g transform={`translate(0.5, -24.5) rotate(${backArmDeg})`}>
+          <g ref={bounceGroupRef} transform="translate(0, 0)">
+            {/* Back arm */}
+            <g ref={backArmRef} transform="translate(0.5, -24.5) rotate(-8)">
               <path
                 d="M 0 0 L 0 5.6"
                 stroke="#9C988C"
                 strokeWidth="2.5"
                 strokeLinecap="round"
               />
-              <g transform={`translate(0, 5.6) rotate(${backElbowDeg})`}>
+              <g ref={backElbowRef} transform="translate(0, 5.6) rotate(-22)">
                 <path
                   d="M 0 0 L 0 5.2"
                   stroke="#9C988C"
@@ -241,53 +425,43 @@ export default function RunnerTrackCurve({
               </g>
             </g>
 
-            {/* BACK LEG (behind torso) */}
-            <g transform={`translate(-1.5, -14.5) rotate(${backThighDeg})`}>
+            {/* Back leg */}
+            <g ref={backLegRef} transform="translate(-1.5, -14.5) rotate(5)">
               <path
                 d="M 0 0 L 0.2 7.6"
                 stroke="#9C988C"
                 strokeWidth="3.5"
                 strokeLinecap="round"
               />
-              <g transform={`translate(0.2, 7.6) rotate(${backKneeDeg})`}>
+              <g ref={backKneeRef} transform="translate(0.2, 7.6) rotate(6)">
                 <path
                   d="M 0 0 L -0.2 7.2"
                   stroke="#9C988C"
                   strokeWidth="2.7"
                   strokeLinecap="round"
                 />
-                {/* Athletic sneaker */}
-                <path
-                  d="M -1.4 7.1 L 3.4 7.5 L 3.1 8.9 L -1.8 8.7 Z"
-                  fill="#9CB82E"
-                />
+                <path d="M -1.4 7.1 L 3.4 7.5 L 3.1 8.9 L -1.8 8.7 Z" fill="#9CB82E" />
               </g>
             </g>
 
-            {/* SCULPTED ATHLETIC TORSO + SHORTS + HEAD */}
-            <g transform={`translate(-1.5, -14.5) rotate(${leanDeg})`}>
-              {/* Athletic shorts */}
+            {/* Sculpted athletic torso + shorts + head */}
+            <g ref={torsoGroupRef} transform="translate(-1.5, -14.5) rotate(2)">
               <path
                 d="M -2.5 0.5 L 2.8 0.5 L 2.2 -3.4 L -2.3 -3.4 Z"
                 fill="#22261E"
                 stroke="#D4FF3F"
                 strokeWidth="0.6"
               />
-
-              {/* Muscular chest & tapered waist */}
               <path
                 d="M -2.2 -3.2 L -3.1 -10.8 C -3.2 -12.3, -1.8 -13.2, 0.2 -13.2 C 2.3 -13.2, 3.4 -12.1, 3.2 -10.4 L 2 -3.2 Z"
                 fill="#F4F1E8"
               />
-              {/* Singlet / compression accent stripe */}
               <path
                 d="M 0.5 -12.6 L 1.4 -4.2"
                 stroke="#D4FF3F"
                 strokeWidth="1.2"
                 strokeLinecap="round"
               />
-
-              {/* Neck */}
               <line
                 x1="0.4"
                 y1="-13.2"
@@ -297,8 +471,6 @@ export default function RunnerTrackCurve({
                 strokeWidth="2.3"
                 strokeLinecap="round"
               />
-
-              {/* Head + hair silhouette + neon sweatband */}
               <circle cx="1.2" cy="-18.3" r="3.2" fill="#F4F1E8" />
               <path
                 d="M -2 -18.9 C -1.8 -21.2, 1.4 -21.8, 3.6 -20.2 C 2.2 -20.2, 0.4 -19.8, -1.6 -18.5 Z"
@@ -312,26 +484,22 @@ export default function RunnerTrackCurve({
               />
             </g>
 
-            {/* FRONT LEG (foreground) */}
-            <g transform={`translate(-1.2, -14.5) rotate(${frontThighDeg})`}>
+            {/* Front leg */}
+            <g ref={frontLegRef} transform="translate(-1.2, -14.5) rotate(-4)">
               <path
                 d="M 0 0 L 0.2 7.6"
                 stroke="#F4F1E8"
                 strokeWidth="3.6"
                 strokeLinecap="round"
               />
-              <g transform={`translate(0.2, 7.6) rotate(${frontKneeDeg})`}>
+              <g ref={frontKneeRef} transform="translate(0.2, 7.6) rotate(8)">
                 <path
                   d="M 0 0 L -0.2 7.2"
                   stroke="#F4F1E8"
                   strokeWidth="2.8"
                   strokeLinecap="round"
                 />
-                {/* Neon Forge House sneaker + sole */}
-                <path
-                  d="M -1.4 7.0 L 3.8 7.5 L 3.4 9.0 L -1.8 8.7 Z"
-                  fill="#D4FF3F"
-                />
+                <path d="M -1.4 7.0 L 3.8 7.5 L 3.4 9.0 L -1.8 8.7 Z" fill="#D4FF3F" />
                 <line
                   x1="-1.6"
                   y1="8.9"
@@ -343,22 +511,21 @@ export default function RunnerTrackCurve({
               </g>
             </g>
 
-            {/* FRONT ARM (foreground) */}
-            <g transform={`translate(1.4, -24.5) rotate(${frontArmDeg})`}>
+            {/* Front arm */}
+            <g ref={frontArmRef} transform="translate(1.4, -24.5) rotate(6)">
               <path
                 d="M 0 0 L 0 5.6"
                 stroke="#F4F1E8"
                 strokeWidth="2.6"
                 strokeLinecap="round"
               />
-              <g transform={`translate(0, 5.6) rotate(${frontElbowDeg})`}>
+              <g ref={frontElbowRef} transform="translate(0, 5.6) rotate(-28)">
                 <path
                   d="M 0 0 L 0 5.2"
                   stroke="#F4F1E8"
                   strokeWidth="2.2"
                   strokeLinecap="round"
                 />
-                {/* Wristband + fist */}
                 <line
                   x1="0"
                   y1="3.8"
@@ -375,4 +542,6 @@ export default function RunnerTrackCurve({
       </svg>
     </div>
   );
-}
+});
+
+export default RunnerTrackCurve;

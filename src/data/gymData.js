@@ -83,6 +83,20 @@ export const initialTrainers = [
     certifications: ['USAW Level 1', 'EXOS Performance'],
     experience_years: 6,
   },
+  {
+    trainer_id: 7,
+    trainer_name: 'Dr. Kavya Iyer',
+    phone_no: '9820554433',
+    email_id: 'kavya.iyer@forgehouse.club',
+    specialization: 'Sports Dietitian & Macro Architecture',
+    trainer_status: 'active',
+    hire_date: '2023-04-12',
+    photo: '/images/dietitian-coach.png',
+    tagline: 'Evidence-based meal prep, gut recovery, and body recomposition.',
+    bio: 'Lead Forge House sports dietitian designing whole-food meal plans, competition weight-cut protocols, and high-protein vegetarian & omnivore macro splits.',
+    certifications: ['RD Sports Nutrition', 'ISSN-SNS', 'Precision Nutrition L2'],
+    experience_years: 8,
+  },
 ];
 
 export const initialMembershipPlans = [
@@ -247,7 +261,7 @@ export const initialWorkoutPlans = [
     exercises:
       '90/90 Hip Switch 3x10; Thoracic Open-Book 3x10/side; Stability Ball Deadbug 4x12; Jefferson Curl Light 3x8; Deep Squat Hold 3x60s',
     status: 'active',
-    photo: '/images/gym-11.avif',
+    photo: '/images/gym-13.jpeg',
     duration_weeks: 6,
     days_per_week: 3,
   },
@@ -256,39 +270,39 @@ export const initialWorkoutPlans = [
 export const initialDietPlans = [
   {
     dplan_id: 201,
-    trainer_id: 5,
-    plan_name: 'Lean Mass 2850 Surplus',
+    trainer_id: 7,
+    plan_name: 'Muscle Gain 2850 Meal Split',
     calories: 2850,
     protein: 195,
     meal_guide:
-      'Breakfast: 4 whole eggs, 80g oats, berries | Lunch: 200g grilled chicken, 220g jasmine rice, greens | Pre-Workout: banana + whey isolate | Dinner: 200g salmon or paneer, sweet potato, broccoli',
+      'Breakfast: 60g rolled oats, 20g whey isolate, banana, berries, 15g almonds | Lunch: 180g turkey/chicken, 150g roasted sweet potato, 80g green beans | Pre/Post: 30g isolate, 80g grapes, 15g walnuts | Dinner: 180g sirloin/paneer, brown rice, 60g asparagus',
     status: 'active',
     goal: 'Hypertrophy',
-    photo: '/images/gym-16.jpeg',
+    photo: '/images/diet-muscle-gain.jpg',
   },
   {
     dplan_id: 202,
-    trainer_id: 2,
-    plan_name: 'Precision Recomp 2150',
+    trainer_id: 7,
+    plan_name: 'Clean Macro Meal Prep 2150',
     calories: 2150,
     protein: 165,
     meal_guide:
-      'Breakfast: Greek yogurt 250g, chia, whey scoop | Lunch: 180g turkey/tofu bowl, quinoa, avocado | Snack: roasted edamame & apple | Dinner: 180g lean steak/tempeh, roasted vegetables',
+      'Breakfast: Greek yogurt 250g, chia, whey scoop | Lunch: 180g grilled chicken breast, steamed broccoli, green beans, basmati rice | Snack: roasted chickpeas & hummus bowl | Dinner: 180g lean protein, sautéed greens, salsa',
     status: 'active',
     goal: 'Strength',
-    photo: '/images/gym-10.jpg',
+    photo: '/images/diet-meal-prep.jpg',
   },
   {
     dplan_id: 203,
     trainer_id: 4,
-    plan_name: 'Clean Cut 1800 Deficit',
+    plan_name: 'Choose-Clean 1800 Fat Cut',
     calories: 1800,
     protein: 150,
     meal_guide:
-      'Breakfast: 5 egg whites + 1 whole egg scramble, sourdough | Lunch: 170g grilled fish/chicken salad, olive oil | Snack: casein shake & almonds | Dinner: stir-fry tofu/chicken, zucchini & cauliflower rice',
+      'Breakfast: 5 egg whites + 1 whole egg, berries | Lunch: 170g grilled fish/chicken, kale & broccoli greens | Snack: cottage cheese & apple | Dinner: stir-fry tofu/shrimp, quinoa & asparagus (avoid refined sugar & fried fast foods)',
     status: 'active',
     goal: 'Fat Loss',
-    photo: '/images/gym-07.jpg',
+    photo: '/images/diet-food-list.jpg',
   },
   {
     dplan_id: 204,
@@ -297,22 +311,49 @@ export const initialDietPlans = [
     calories: 3200,
     protein: 210,
     meal_guide:
-      'Breakfast: 5 eggs, 2 bagels, peanut butter | Lunch: 220g lean beef/chicken, 250g rice, avocado | Intra: electrolytes + 30g cyclic dextrin | Dinner: 220g chicken thighs, pasta, spinach',
+      'Breakfast: 5 eggs, oats, peanut butter | Lunch: 220g lean beef/chicken, 250g rice, avocado | Intra: electrolytes + banana | Dinner: 220g chicken thighs, sweet potato, spinach',
     status: 'active',
     goal: 'Strength',
-    photo: '/images/gym-06.jpg',
+    photo: '/images/diet-muscle-gain.jpg',
   },
   {
     dplan_id: 205,
-    trainer_id: 3,
+    trainer_id: 7,
     plan_name: 'Fight Camp Hydration 2400',
     calories: 2400,
     protein: 175,
     meal_guide:
-      'Breakfast: overnight protein oats + walnuts | Lunch: 180g grilled chicken wrap, hummus, greens | Snack: watermelon + electrolyte whey | Dinner: 200g white fish, millet, steamed greens',
+      'Breakfast: overnight protein oats + blueberries | Lunch: 180g grilled chicken, chickpeas, hummus, broccoli | Snack: watermelon + electrolyte whey | Dinner: 200g white fish, brown rice, steamed green beans',
     status: 'active',
     goal: 'Conditioning',
-    photo: '/images/gym-12.avif',
+    photo: '/images/diet-meal-prep.jpg',
+  },
+];
+
+export const NUTRITION_VISUAL_GUIDES = [
+  {
+    id: 'food-list',
+    title: 'CHOOSE VS AVOID FOOD MATRIX',
+    tag: 'DIETITIAN CHEAT SHEET',
+    description:
+      'Quick daily reference for high-quality proteins, complex carbs, and greens vs. refined sugars and processed meats.',
+    photo: '/images/diet-food-list.jpg',
+  },
+  {
+    id: 'muscle-plate',
+    title: 'MUSCLE GAIN 4-MEAL PLATE PLAN',
+    tag: 'HYPERTROPHY BLUEPRINT',
+    description:
+      'Gram-by-gram visual breakfast, lunch, pre/post-workout, and dinner portions built for steady lean gain.',
+    photo: '/images/diet-muscle-gain.jpg',
+  },
+  {
+    id: 'macro-prep',
+    title: 'WEEKLY MACRO CONTAINER PREP',
+    tag: 'CONSISTENCY SYSTEM',
+    description:
+      'Batch-prepped grilled chicken, broccoli, green beans, chickpeas, hummus, and rice for zero weekday guesswork.',
+    photo: '/images/diet-meal-prep.jpg',
   },
 ];
 
@@ -766,7 +807,7 @@ export const initialMembersDiets = [
     mem_diet_id: 8501,
     member_id: 1001,
     dplan_id: 202,
-    trainer_id: 2,
+    trainer_id: 7,
     start_date: '2026-11-01',
     end_date: '2026-12-31',
     status: 'active',
@@ -775,7 +816,7 @@ export const initialMembersDiets = [
     mem_diet_id: 8502,
     member_id: 1002,
     dplan_id: 203,
-    trainer_id: 4,
+    trainer_id: 7,
     start_date: '2026-10-15',
     end_date: '2026-12-30',
     status: 'active',
@@ -784,7 +825,7 @@ export const initialMembersDiets = [
     mem_diet_id: 8503,
     member_id: 1003,
     dplan_id: 201,
-    trainer_id: 5,
+    trainer_id: 7,
     start_date: '2026-11-01',
     end_date: '2027-01-31',
     status: 'active',
@@ -793,7 +834,7 @@ export const initialMembersDiets = [
     mem_diet_id: 8504,
     member_id: 1004,
     dplan_id: 203,
-    trainer_id: 4,
+    trainer_id: 7,
     start_date: '2026-10-10',
     end_date: '2026-12-28',
     status: 'active',
@@ -884,7 +925,7 @@ export const FLOOR_GALLERY_ZONES = [
     id: 'recovery-studio',
     name: 'MOBILITY & CORE STUDIO',
     tag: 'ZONE 06 // RECOVERY',
-    photo: '/images/gym-11.avif',
+    photo: '/images/gym-05.jpg',
     description: 'Dedicated decompression floor with stability tools, thoracic rollers, and guided breathwork blocks.',
     capacity: '12 Members',
   },

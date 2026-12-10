@@ -4,13 +4,15 @@ import {
   AlertTriangle,
   CheckCircle2,
   Download,
+  Expand,
   Flame,
-  LogIn,
   LogOut,
   Plus,
   QrCode,
   Utensils,
+  X,
 } from 'lucide-react';
+import AuthPortal from '../components/AuthPortal';
 import {
   Bar,
   BarChart,
@@ -23,6 +25,7 @@ import {
   YAxis,
 } from 'recharts';
 import { useForgeData } from '../context/ForgeContext';
+import { NUTRITION_VISUAL_GUIDES } from '../data';
 import { downloadPaymentReceipt } from '../utils/export';
 import {
   computeStreakDays,
@@ -90,6 +93,7 @@ export default function MemberDashboardPage() {
   const [proteinInput, setProteinInput] = useState('30');
   const [prLift, setPrLift] = useState('Deadlift');
   const [prWeight, setPrWeight] = useState('185');
+  const [guideModal, setGuideModal] = useState(null);
   const [checkToast, setCheckToast] = useState(null);
 
   const activeMember = members.find((m) => m.member_id === demoAuth.memberId);
@@ -124,54 +128,14 @@ export default function MemberDashboardPage() {
   const assignedCoach = trainers.find(
     (t) => t.trainer_id === assignedWorkoutLink?.trainer_id
   );
+  const assignedDietitian =
+    trainers.find((t) => t.trainer_id === assignedDietLink?.trainer_id) ||
+    trainers.find((t) => t.trainer_id === 7);
   const memberPayments = payments.filter((p) => p.member_id === activeMember?.member_id);
 
   // Demo Login Gate
   if (!activeMember) {
-    return (
-      <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6">
-        <div className="rounded-[2rem] border border-[var(--border-strong)] bg-[var(--surface)] p-8 sm:p-10">
-          <span className="font-mono text-xs uppercase tracking-[0.22em] text-[var(--accent)]">
-            MEMBER PORTAL // DEMO LOGIN
-          </span>
-          <h1 className="mt-2 font-display text-5xl uppercase">SELECT DEMO ATHLETE</h1>
-          <p className="mt-2 text-sm text-[var(--ink-muted)]">
-            Choose a made-up demo member profile to inspect expiry alerts, attendance streaks,
-            workout checklists, protein tracker, QR pass, and payment receipts. Zero real
-            passwords used.
-          </p>
-
-          <div className="mt-8 grid gap-4 sm:grid-cols-2">
-            {members.map((m) => {
-              const sub = memberMemberships.find((s) => s.member_id === m.member_id);
-              const plan = membershipPlans.find((p) => p.plan_id === sub?.plan_id);
-              const daysLeft = sub ? daysBetween(getTodayISO(), sub.end_date) : 0;
-              return (
-                <button
-                  key={m.member_id}
-                  type="button"
-                  onClick={() => setDemoAuth((prev) => ({ ...prev, memberId: m.member_id }))}
-                  className="flex items-center justify-between rounded-2xl border border-[var(--border-strong)] bg-[var(--bg)] p-5 text-left transition-colors hover:border-[var(--accent)]"
-                >
-                  <div>
-                    <p className="font-display text-2xl uppercase">{m.full_name}</p>
-                    <p className="font-mono text-[11px] text-[var(--ink-muted)]">
-                      #{m.member_id} • {plan?.plan_name || 'Member'}
-                    </p>
-                    {daysLeft <= 14 && (
-                      <span className="mt-2 inline-block rounded-full bg-amber-400/15 px-2.5 py-0.5 font-mono text-[10px] text-amber-300">
-                        Expires in {Math.max(0, daysLeft)} days
-                      </span>
-                    )}
-                  </div>
-                  <LogIn className="h-5 w-5 text-[var(--accent)]" />
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-    );
+    return <AuthPortal defaultRole="member" defaultMode="login" />;
   }
 
   const today = getTodayISO();
@@ -259,7 +223,7 @@ export default function MemberDashboardPage() {
           <h1 className="mt-1 font-display text-5xl uppercase">{activeMember.full_name}</h1>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             onClick={handleCheckIn}
@@ -269,13 +233,20 @@ export default function MemberDashboardPage() {
             <span>{openSessionToday ? 'Check Out Now' : 'Floor Check-In'}</span>
           </button>
 
+          <Link
+            to={ROUTES.PAYMENTS}
+            className="inline-flex items-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-3 font-mono text-xs uppercase text-[var(--ink)] hover:border-[var(--accent)]"
+          >
+            <span>Payments</span>
+          </Link>
+
           <button
             type="button"
             onClick={() => setDemoAuth((prev) => ({ ...prev, memberId: null }))}
             className="inline-flex items-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-3 font-mono text-xs uppercase text-[var(--ink)]"
           >
             <LogOut className="h-4 w-4" />
-            <span>Switch Member</span>
+            <span>Sign Out</span>
           </button>
         </div>
       </div>
@@ -302,10 +273,10 @@ export default function MemberDashboardPage() {
             </div>
           </div>
           <Link
-            to={`${ROUTES.JOIN}?planId=${activePlan?.plan_id || 2}`}
+            to={ROUTES.PAYMENTS}
             className="rounded-full bg-amber-300 px-5 py-2.5 font-mono text-xs font-bold uppercase text-[#0E0F0D]"
           >
-            Renew Now
+            Renew / Pay Now
           </Link>
         </div>
       )}
@@ -478,6 +449,29 @@ export default function MemberDashboardPage() {
                 <Plus className="h-4 w-4" />
               </button>
             </form>
+
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {[
+                { name: 'Whey Isolate', g: 30 },
+                { name: 'Chicken & Rice', g: 42 },
+                { name: 'Greek Yogurt Bowl', g: 24 },
+              ].map((preset) => (
+                <button
+                  key={preset.name}
+                  type="button"
+                  onClick={() =>
+                    setProteinLog((prev) => ({
+                      date: today,
+                      grams: Number(prev.grams || 0) + preset.g,
+                      meals: [...(prev.meals || []), `${preset.name} (+${preset.g}g)`],
+                    }))
+                  }
+                  className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-mono text-[10px] text-[var(--ink-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                >
+                  +{preset.g}g {preset.name}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -589,30 +583,127 @@ export default function MemberDashboardPage() {
           </div>
         </div>
 
-        <div className="h-60 w-full lg:col-span-7">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={memberPrs}>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(244,241,232,0.08)" />
-              <XAxis dataKey="date" stroke="#A6A296" fontSize={11} />
-              <YAxis stroke="#A6A296" fontSize={11} />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: '#161814',
-                  border: '1px solid rgba(244,241,232,0.2)',
-                  borderRadius: '12px',
-                }}
-              />
-              <Line
-                type="monotone"
-                dataKey="weight"
-                stroke="#D4FF3F"
-                strokeWidth={2.5}
-                dot={{ fill: '#D4FF3F', r: 4 }}
-              />
-            </LineChart>
-          </ResponsiveContainer>
+          <div className="mt-6 h-60 w-full lg:col-span-7">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={memberPrs}>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(244,241,232,0.08)" />
+                <XAxis dataKey="date" stroke="#A6A296" fontSize={11} />
+                <YAxis stroke="#A6A296" fontSize={11} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: '#161814',
+                    border: '1px solid rgba(244,241,232,0.2)',
+                    borderRadius: '12px',
+                  }}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="weight"
+                  stroke="#D4FF3F"
+                  strokeWidth={2.5}
+                  dot={{ fill: '#D4FF3F', r: 4 }}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+      </section>
+
+      {/* Dietitian & Visual Meal Guides for Members */}
+      <section className="mt-8 rounded-3xl border border-[var(--border-strong)] bg-[var(--surface)] p-6">
+        <div className="grid items-center gap-6 lg:grid-cols-12">
+          <div className="flex items-center gap-4 lg:col-span-5">
+            <img
+              src={assignedDietitian?.photo || '/images/dietitian-coach.png'}
+              alt={assignedDietitian?.trainer_name || 'Club Dietitian'}
+              className="h-24 w-24 shrink-0 rounded-2xl border border-[var(--accent)]/60 object-cover"
+            />
+            <div>
+              <span className="font-mono text-[10px] uppercase tracking-widest text-[var(--accent)]">
+                YOUR CLUB DIETITIAN
+              </span>
+              <h2 className="mt-1 font-display text-3xl uppercase">
+                {assignedDietitian?.trainer_name || 'Dr. Kavya Iyer'}
+              </h2>
+              <p className="text-xs text-[var(--ink-muted)]">
+                Assigned Plan: <strong className="text-[var(--ink)]">{assignedDiet?.plan_name}</strong> (
+                {assignedDiet?.calories} kcal • {assignedDiet?.protein}g protein)
+              </p>
+              <Link
+                to={`/trainers/${assignedDietitian?.trainer_id || 7}`}
+                className="mt-2 inline-block font-mono text-[11px] uppercase text-[var(--accent)] hover:underline"
+              >
+                View Dietitian Profile →
+              </Link>
+            </div>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-3 lg:col-span-7">
+            {NUTRITION_VISUAL_GUIDES.map((guide) => (
+              <button
+                key={guide.id}
+                type="button"
+                onClick={() => setGuideModal(guide)}
+                className="group flex items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3 text-left transition-colors hover:border-[var(--accent)]"
+              >
+                <img
+                  src={guide.photo}
+                  alt={guide.title}
+                  className="h-14 w-14 shrink-0 rounded-xl object-cover"
+                />
+                <div className="min-w-0">
+                  <p className="truncate font-mono text-[10px] uppercase text-[var(--accent)]">
+                    {guide.tag}
+                  </p>
+                  <p className="line-clamp-2 text-xs font-semibold text-[var(--ink)]">
+                    {guide.title}
+                  </p>
+                  <span className="mt-1 inline-flex items-center gap-1 font-mono text-[10px] text-[var(--ink-muted)] group-hover:text-[var(--accent)]">
+                    <Expand className="h-3 w-3" /> Open Guide
+                  </span>
+                </div>
+              </button>
+            ))}
+          </div>
         </div>
       </section>
+
+      {guideModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setGuideModal(null)}
+        >
+          <div
+            className="w-full max-w-3xl overflow-hidden rounded-[2rem] border border-[var(--border-strong)] bg-[var(--surface)] shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-[var(--border)] px-6 py-4">
+              <div>
+                <p className="font-mono text-[10px] uppercase tracking-widest text-[var(--accent)]">
+                  {guideModal.tag}
+                </p>
+                <h3 className="font-display text-3xl uppercase">{guideModal.title}</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setGuideModal(null)}
+                aria-label="Close diet guide"
+                className="rounded-full border border-[var(--border)] p-2 text-[var(--ink-muted)] hover:text-[var(--ink)]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="max-h-[75vh] overflow-y-auto bg-[#0E0F0D] p-4">
+              <img
+                src={guideModal.photo}
+                alt={guideModal.title}
+                className="mx-auto max-h-[68vh] w-auto rounded-2xl object-contain"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
