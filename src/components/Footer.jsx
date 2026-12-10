@@ -1,12 +1,16 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { ArrowUpRight, Clock, MapPin } from 'lucide-react';
 import { PATH_NODES, PORTAL_NAV_ITEMS, PRIMARY_NAV_ITEMS, ROUTES } from '../utils/routes';
 
 export default function Footer() {
+  const { pathname } = useLocation();
+  const isMembershipPage = pathname === ROUTES.MEMBERSHIP;
+
   return (
     <footer className="relative overflow-hidden border-t border-[var(--border)] bg-[var(--surface)] pt-14 text-[var(--ink)]">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Signature Training Path Banner */}
+        {!isMembershipPage && (
         <div className="mb-14 flex flex-col justify-between gap-6 rounded-3xl border border-[var(--border-strong)] bg-[var(--bg)] p-6 sm:p-8 lg:flex-row lg:items-center">
           <div>
             <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-[var(--accent)]">
@@ -46,6 +50,7 @@ export default function Footer() {
             <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
+        )}
 
         {/* Navigation Grid */}
         <div className="grid gap-10 pb-12 sm:grid-cols-2 lg:grid-cols-4">
@@ -151,8 +156,9 @@ export default function Footer() {
       </div>
 
       {/* Massive Editorial Wordmark */}
-      <div className="border-t border-[var(--border)] bg-[var(--bg)] pt-10">
+      <div className={`border-t border-[var(--border)] bg-[var(--bg)] ${isMembershipPage ? '' : 'pt-10'}`}>
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          {!isMembershipPage && (
           <div
             className="select-none overflow-hidden pb-6 text-center font-display text-[15vw] leading-[0.88] tracking-tight sm:text-[13vw] xl:text-[172px]"
             aria-hidden="true"
@@ -164,6 +170,7 @@ export default function Footer() {
               HOUSE
             </span>
           </div>
+          )}
           <div className="flex flex-col items-center justify-between gap-3 border-t border-[var(--border)] py-5 font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--ink-muted)] sm:flex-row">
             <span>&copy; {new Date().getFullYear()} FORGE HOUSE ATHLETIC CLUB</span>
             <span className="text-[var(--accent)]">BUILT IN THE DARK • PROVEN IN IRON</span>

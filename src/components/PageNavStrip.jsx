@@ -4,6 +4,7 @@ import { PRIMARY_NAV_ITEMS, ROUTES } from '../utils/routes';
 
 const WING_ORDER = [
   ...PRIMARY_NAV_ITEMS,
+  { label: 'Payments', to: ROUTES.PAYMENTS },
   { label: 'Join', to: ROUTES.JOIN },
   { label: 'Find My Path', to: ROUTES.FIND_MY_PATH },
   { label: 'Member Portal', to: ROUTES.MEMBER_DASHBOARD },

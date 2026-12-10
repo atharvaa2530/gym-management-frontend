@@ -24,7 +24,6 @@ export const PRIMARY_NAV_ITEMS = [
   { label: 'Schedule', to: ROUTES.SCHEDULE },
   { label: 'Events', to: ROUTES.EVENTS },
   { label: 'Facilities', to: ROUTES.FACILITIES },
-  { label: 'Payments', to: ROUTES.PAYMENTS },
 ];
 
 export const PORTAL_NAV_ITEMS = [
