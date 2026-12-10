@@ -8,6 +8,7 @@ import {
   RotateCcw,
   ShieldAlert,
 } from 'lucide-react';
+import ProfileCard from '../components/ProfileCard';
 import { EmptyState, LoadingState } from '../components/StateFeedback';
 import { useForgeData } from '../context/ForgeContext';
 import { downloadPaymentReceipt } from '../utils/export';
@@ -30,6 +31,7 @@ export default function JoinPage() {
   const [searchParams] = useSearchParams();
   const {
     membershipPlans,
+    theme,
     joinDraft,
     setJoinDraft,
     resetJoinDraft,
@@ -194,26 +196,22 @@ export default function JoinPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
       <div className="grid items-stretch gap-8 lg:grid-cols-12 lg:gap-10">
-        {/* Left Full-Bleed Video Showcase with Content Overlay */}
+        {/* Left Full-Bleed Video ProfileCard Showcase with Content Overlay */}
         <div className="lg:col-span-5">
-          <div className="relative flex min-h-[460px] flex-col justify-end overflow-hidden rounded-[2rem] border border-[var(--border-strong)] bg-[#0E0F0D] shadow-2xl shadow-black/40 lg:h-full lg:min-h-[540px]">
-            <video
-              src="/videos/join-athlete.mp4"
-              poster="/images/gym-04.jpg"
-              autoPlay
-              loop
-              muted
-              playsInline
-              preload="metadata"
-              aria-hidden="true"
-              className="absolute inset-0 h-full w-full object-cover"
-            />
-            <div
-              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0E0F0D]/95 via-[#0E0F0D]/60 to-[#0E0F0D]/20"
-              aria-hidden="true"
-            />
-
-            <div className="relative z-10 p-6 sm:p-7">
+          <ProfileCard
+            className="profile-card--fluid lg:min-h-[540px]"
+            videoUrl="/videos/join-athlete.mp4"
+            posterUrl="/images/gym-04.jpg"
+            showUserInfo={false}
+            holo={0.55}
+            glare={0.42}
+            tiltStrength={8}
+            parallax={8}
+            radius={24}
+            theme={theme === 'light' ? 'light' : 'dark'}
+            intro
+          >
+            <div className="p-5 sm:p-6">
               <span className="inline-block rounded-full border border-[var(--accent)]/40 bg-[#0E0F0D]/65 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--accent)] backdrop-blur-md">
                 MULTI-STEP REGISTRATION
               </span>
@@ -252,7 +250,7 @@ export default function JoinPage() {
                 ))}
               </div>
             </div>
-          </div>
+          </ProfileCard>
         </div>
 
         {/* Right Form Wizard */}

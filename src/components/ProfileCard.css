@@ -20,6 +20,11 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+.profile-card--fluid {
+  max-width: none;
+  height: 100%;
+}
+
 .profile-card__body {
   position: relative;
   display: flex;
@@ -35,6 +40,10 @@
   will-change: transform;
 }
 
+.profile-card--fluid .profile-card__body {
+  height: 100%;
+}
+
 .profile-card__tile {
   position: relative;
   aspect-ratio: 4 / 4.8;
@@ -43,6 +52,21 @@
   box-shadow: var(--pc-tile-shadow);
   overflow: hidden;
   isolation: isolate;
+}
+
+.profile-card--fluid .profile-card__tile {
+  aspect-ratio: auto;
+  flex: 1;
+  min-height: 460px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.profile-card__overlay {
+  position: relative;
+  z-index: 5;
+  width: 100%;
 }
 
 .profile-card__sheen,
@@ -59,6 +83,7 @@
 }
 
 .profile-card__sheen {
+  z-index: 2;
   background: radial-gradient(
     farthest-corner circle at calc(var(--pc-light-x) - 10px) calc(var(--pc-light-y) - 10px),
     var(--pc-sheen) 0%,
@@ -68,6 +93,7 @@
 }
 
 .profile-card__holo {
+  z-index: 2;
   --pc-spectrum: repeating-linear-gradient(
     0deg,
     hsl(74, 100%, 62%) 5%,
@@ -178,6 +204,7 @@
 }
 
 .profile-card__scrim {
+  z-index: 3;
   background: linear-gradient(
     to top,
     rgba(10, 11, 9, 0.88) 0%,

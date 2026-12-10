@@ -70,6 +70,8 @@ const isDark = (color) => {
 
 const ProfileCard = ({
   avatarUrl = '',
+  videoUrl = '',
+  posterUrl = '',
   iconUrl,
   miniAvatarUrl,
   name = '',
@@ -81,6 +83,7 @@ const ProfileCard = ({
   showUserInfo = true,
   onContactClick,
   topSlot,
+  children,
   theme = 'dark',
   backdropColor,
   radius = 20,
@@ -339,25 +342,38 @@ const ProfileCard = ({
             <span className="profile-card__holo-glow" />
             <span className="profile-card__holo-shift" />
           </span>
-          {avatarUrl && (
-            <img
+          {videoUrl ? (
+            <video
               className="profile-card__photo"
-              src={avatarUrl}
-              alt={name || ''}
-              loading="lazy"
-              draggable={false}
+              src={videoUrl}
+              poster={posterUrl || undefined}
+              autoPlay
+              loop
+              muted
+              playsInline
+              preload="metadata"
+              aria-hidden="true"
             />
+          ) : (
+            avatarUrl && (
+              <img
+                className="profile-card__photo"
+                src={avatarUrl}
+                alt={name || ''}
+                loading="lazy"
+                draggable={false}
+              />
+            )
           )}
           {topSlot && <div className="profile-card__top">{topSlot}</div>}
+          {(name || title || children) && <span className="profile-card__scrim" />}
           {(name || title) && (
-            <>
-              <span className="profile-card__scrim" />
-              <div className="profile-card__info">
-                {name && <h3 className="profile-card__name">{name}</h3>}
-                {title && <p className="profile-card__title">{title}</p>}
-              </div>
-            </>
+            <div className="profile-card__info">
+              {name && <h3 className="profile-card__name">{name}</h3>}
+              {title && <p className="profile-card__title">{title}</p>}
+            </div>
           )}
+          {children && <div className="profile-card__overlay">{children}</div>}
           <span className="profile-card__tile-rim" />
         </div>
 
