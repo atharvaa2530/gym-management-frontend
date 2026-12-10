@@ -65,7 +65,7 @@ export default function Navbar() {
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg)]/90 backdrop-blur-md">
-        <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center justify-between gap-2 px-5 sm:px-8 lg:px-12">
           <Link
             to={ROUTES.HOME}
             className="group flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-lg py-1"
@@ -87,10 +87,10 @@ export default function Navbar() {
               </svg>
             </span>
             <span className="flex flex-col leading-none">
-              <span className="font-display text-2xl tracking-wide text-[var(--ink)]">
+              <span className="font-display text-xl tracking-wide text-[var(--ink)] xl:text-2xl">
                 FORGE HOUSE
               </span>
-              <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--ink-muted)]">
+              <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-[var(--ink-muted)] xl:text-[10px]">
                 Iron &amp; Discipline
               </span>
             </span>
@@ -104,7 +104,7 @@ export default function Navbar() {
                 end={item.end}
                 className={({ isActive }) =>
                   cn(
-                    'relative flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-2 text-[11px] font-medium uppercase tracking-[0.09em] transition-colors xl:px-3',
+                    'relative flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-1.5 py-2 text-[10.5px] font-medium uppercase tracking-[0.04em] transition-colors 2xl:px-2.5 2xl:text-[11px]',
                     isActive
                       ? 'bg-[var(--surface-elevated)] text-[var(--accent)]'
                       : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
@@ -174,9 +174,11 @@ export default function Navbar() {
 
             <NavLink
               to={ROUTES.FIND_MY_PATH}
+              aria-label="Find My Path Quiz"
+              title="Find My Path Quiz"
               className={({ isActive }) =>
                 cn(
-                  'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-2 font-mono text-[11px] uppercase tracking-wider transition-all',
+                  'inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 font-mono text-[10.5px] uppercase tracking-wider transition-all xl:px-3 xl:text-[11px]',
                   isActive
                     ? 'border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--accent)]'
                     : 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--accent)]/70 hover:text-[var(--accent)]'
@@ -184,7 +186,7 @@ export default function Navbar() {
               }
             >
               <Route className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" />
-              <span>Path Quiz</span>
+              <span className="hidden 2xl:inline">Quiz</span>
             </NavLink>
 
             <div className="relative" ref={portalRef}>
@@ -193,9 +195,9 @@ export default function Navbar() {
                 onClick={() => setPortalMenuOpen((prev) => !prev)}
                 aria-expanded={portalMenuOpen}
                 aria-haspopup="menu"
-                className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-2 font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--ink)]"
+                className="inline-flex items-center gap-1 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-2 font-mono text-[10.5px] uppercase tracking-wider text-[var(--ink)] transition-colors hover:border-[var(--accent)] xl:px-3 xl:text-[11px]"
               >
-                <span>Portals</span>
+                <span>Logins</span>
                 <ChevronDown
                   className={cn('h-3.5 w-3.5 transition-transform', portalMenuOpen && 'rotate-180')}
                   aria-hidden="true"
@@ -205,8 +207,8 @@ export default function Navbar() {
               {portalMenuOpen && (
                 <div
                   role="menu"
-                  aria-label="Member and Admin portals"
-                  className="absolute right-0 mt-2 w-56 rounded-2xl border border-[var(--border-strong)] bg-[var(--surface-elevated)] p-2 shadow-2xl"
+                  aria-label="Member and Staff logins"
+                  className="absolute right-0 mt-2 w-80 rounded-2xl border border-[var(--border-strong)] bg-[var(--surface-elevated)] p-2 shadow-2xl"
                 >
                   {PORTAL_NAV_ITEMS.map((portal) => {
                     const Icon = portal.to === ROUTES.ADMIN_DASHBOARD ? ShieldCheck : User;
@@ -217,18 +219,25 @@ export default function Navbar() {
                         role="menuitem"
                         className={({ isActive }) =>
                           cn(
-                            'flex items-center justify-between rounded-xl px-3 py-2.5 text-sm transition-colors',
+                            'flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors',
                             isActive
                               ? 'bg-[var(--accent)]/15 text-[var(--accent)]'
                               : 'text-[var(--ink)] hover:bg-[var(--surface)]'
                           )
                         }
                       >
-                        <span className="flex items-center gap-2.5">
-                          <Icon className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
-                          <span>{portal.label}</span>
+                        <span className="flex min-w-0 items-center gap-2.5">
+                          <Icon className="h-4 w-4 shrink-0 text-[var(--accent)]" aria-hidden="true" />
+                          <span className="min-w-0">
+                            <span className="block font-medium">{portal.label}</span>
+                            {portal.sub && (
+                              <span className="block whitespace-normal text-[11px] leading-snug text-[var(--ink-muted)]">
+                                {portal.sub}
+                              </span>
+                            )}
+                          </span>
                         </span>
-                        <span className="rounded-full border border-[var(--border)] px-2 py-0.5 font-mono text-[10px] tracking-widest text-[var(--ink-muted)]">
+                        <span className="shrink-0 rounded-full border border-[var(--border)] px-2 py-0.5 font-mono text-[10px] tracking-widest text-[var(--ink-muted)]">
                           {portal.tag}
                         </span>
                       </NavLink>
@@ -240,9 +249,10 @@ export default function Navbar() {
 
             <Link
               to={ROUTES.JOIN}
-              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--accent)] px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--accent-ink)] transition-transform hover:scale-[1.02] active:scale-[0.98]"
+              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[var(--accent)] px-3.5 py-2 font-mono text-[10.5px] font-bold uppercase tracking-wider text-[var(--accent-ink)] transition-transform hover:scale-[1.02] active:scale-[0.98] 2xl:px-4 2xl:text-[11px]"
             >
-              <span>Join Now</span>
+              <span>Join</span>
+              <span className="hidden 2xl:inline">Now</span>
               <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </div>

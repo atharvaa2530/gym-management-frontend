@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowRight,
   ArrowUpRight,
+  CreditCard,
   ShieldCheck,
   Sparkles,
   User,
@@ -11,6 +12,7 @@ import {
 import GymAtmosphereCanvas from '../components/GymAtmosphereCanvas';
 import IntensitySwitcher from '../components/IntensitySwitcher';
 import LiveFloorPulse from '../components/LiveFloorPulse';
+import RunnerTrackCurve, { STAGE_TS } from '../components/RunnerTrackCurve';
 import TrainingPathWidget from '../components/TrainingPathWidget';
 import { useForgeData } from '../context/ForgeContext';
 import { ROUTES } from '../utils/routes';
@@ -83,6 +85,11 @@ const PAGE_PORTALS = [
 export default function HomePage() {
   const { trainers, workoutPlans, events } = useForgeData();
   const [mantraIdx, setMantraIdx] = useState(0);
+  const [runnerProgress, setRunnerProgress] = useState(0);
+  const [runnerDir, setRunnerDir] = useState(1);
+  const [activeStage, setActiveStage] = useState(0);
+  const trackRef = useRef(null);
+  const prevProgressRef = useRef(0);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -91,160 +98,227 @@ export default function HomePage() {
     return () => clearInterval(timer);
   }, []);
 
+  useEffect(() => {
+    let rafId = 0;
+
+    const updateFromScroll = () => {
+      rafId = 0;
+      const track = trackRef.current;
+      if (!track || window.innerWidth < 1024) return;
+
+      const stickyOffset = 64; // matches Navbar h-16
+      const stickyHeight = window.innerHeight - stickyOffset;
+      const maxTravel = track.offsetHeight - stickyHeight;
+      if (maxTravel <= 20) return;
+
+      const rect = track.getBoundingClientRect();
+      const passed = Math.min(maxTravel, Math.max(0, stickyOffset - rect.top));
+      const next = Math.max(0, Math.min(1, passed / maxTravel));
+
+      if (Math.abs(next - prevProgressRef.current) > 0.0005) {
+        setRunnerDir(next >= prevProgressRef.current ? 1 : -1);
+        prevProgressRef.current = next;
+        setRunnerProgress(next);
+      }
+
+      const stage =
+        next < 0.17 ? 0 : next < 0.5 ? 1 : next < 0.83 ? 2 : 3;
+      setActiveStage(stage);
+    };
+
+    const onScrollOrResize = () => {
+      if (!rafId) {
+        rafId = requestAnimationFrame(updateFromScroll);
+      }
+    };
+
+    updateFromScroll();
+    window.addEventListener('scroll', onScrollOrResize, { passive: true });
+    window.addEventListener('resize', onScrollOrResize, { passive: true });
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScrollOrResize);
+      window.removeEventListener('resize', onScrollOrResize);
+    };
+  }, []);
+
+  const handleSelectStage = useCallback((stageIdx) => {
+    const clampedIdx = Math.max(0, Math.min(STAGE_TS.length - 1, stageIdx));
+    const targetT = STAGE_TS[clampedIdx];
+    const track = trackRef.current;
+
+    if (track && window.innerWidth >= 1024) {
+      const stickyOffset = 64;
+      const stickyHeight = window.innerHeight - stickyOffset;
+      const maxTravel = track.offsetHeight - stickyHeight;
+      if (maxTravel > 20) {
+        const trackTopDoc = track.getBoundingClientRect().top + window.scrollY;
+        const targetY = Math.max(0, trackTopDoc - stickyOffset + targetT * maxTravel);
+        window.scrollTo({ top: targetY, behavior: 'smooth' });
+        return;
+      }
+    }
+
+    setRunnerDir(targetT >= prevProgressRef.current ? 1 : -1);
+    prevProgressRef.current = targetT;
+    setRunnerProgress(targetT);
+    setActiveStage(clampedIdx);
+  }, []);
+
   return (
-    <div className="overflow-hidden">
-      {/* CHAPTER 1: VIDEO HERO + LIVE FLOOR TELEMETRY CONSOLE */}
-      <section className="relative flex min-h-[calc(100vh-5rem)] items-center border-b border-[var(--border)] bg-[#0E0F0D] py-10 lg:py-12">
-        <div className="absolute inset-0 overflow-hidden">
-          <video
-            autoPlay
-            loop
-            muted
-            playsInline
-            poster="/images/gym-17.jpeg"
-            className="h-full w-full object-cover object-center opacity-55"
-          >
-            <source src="/videos/forge-hero.mp4" type="video/mp4" />
-          </video>
-
-          <GymAtmosphereCanvas />
-
-          <div
-            className="absolute inset-0"
-            style={{
-              background:
-                'radial-gradient(circle at 72% 30%, rgba(212,255,63,0.16), transparent 48%), linear-gradient(180deg, rgba(14,15,13,0.55) 0%, rgba(14,15,13,0.82) 72%, var(--bg) 100%)',
-            }}
-          />
-        </div>
-
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-10 select-none text-center font-display text-[17vw] leading-[0.8] tracking-tight text-[#F4F1E8]/[0.045]"
-        >
-          FORGE HOUSE
-        </div>
-
-        <div className="relative mx-auto grid w-full max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
-          <div className="lg:col-span-7">
-            <div className="inline-flex min-h-[36px] items-center gap-2.5 rounded-full border border-[#F4F1E8]/25 bg-[#0E0F0D]/85 px-4 py-1.5 backdrop-blur-md">
-              <span className="h-2 w-2 animate-ping rounded-full bg-[var(--accent)]" />
-              <AnimatePresence mode="wait">
-                <motion.span
-                  key={mantraIdx}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -6 }}
-                  transition={{ duration: 0.28 }}
-                  className="font-mono text-xs uppercase tracking-[0.18em] text-[var(--accent)]"
-                >
-                  {MOTIVATIONAL_MANTRAS[mantraIdx]}
-                </motion.span>
-              </AnimatePresence>
-            </div>
-
-            <div className="relative mt-5">
-              <svg
-                viewBox="0 0 540 96"
-                className="pointer-events-none -mb-4 hidden w-full max-w-lg sm:block"
-                fill="none"
-                aria-hidden="true"
-              >
-                <motion.path
-                  d="M8 76 C 90 14, 175 84, 265 34 C 350 -6, 430 68, 520 16"
-                  stroke="#D4FF3F"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  initial={{ pathLength: 0, opacity: 0.4 }}
-                  animate={{ pathLength: 1, opacity: 1 }}
-                  transition={{ duration: 1.35, ease: 'easeInOut' }}
-                />
-                <circle cx="8" cy="76" r="5" fill="#D4FF3F" />
-                <circle cx="265" cy="34" r="5" fill="#F4F1E8" />
-                <circle cx="520" cy="16" r="6" fill="#D4FF3F" />
-              </svg>
-
-              <motion.h1
-                initial={{ opacity: 0, y: 22 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.55, delay: 0.1 }}
-                className="font-display text-6xl uppercase leading-[0.88] tracking-tight text-[#F4F1E8] sm:text-8xl xl:text-[96px]"
-              >
-                IRON SHARPENS{' '}
-                <span className="text-[var(--accent)]">IRON.</span>
-                <span className="mt-1 block text-[#F4F1E8]/90">
-                  BUILT IN THE DARK.
-                </span>
-              </motion.h1>
-            </div>
-
-            <motion.p
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.22 }}
-              className="mt-5 max-w-xl text-base leading-relaxed text-[#F4F1E8]/85 sm:text-lg"
+    <div className="overflow-x-clip">
+      {/* CHAPTER 1: SCROLL-LOCKED VIDEO HERO + RUNNER TRACK + LIVE FACILITY BOX */}
+      <div ref={trackRef} className="relative lg:h-[280vh]">
+        <section className="relative flex min-h-[calc(100svh-4rem)] items-center border-b border-[var(--border)] bg-[#0E0F0D] py-5 sm:py-6 lg:sticky lg:top-16 lg:h-[calc(100svh-4rem)]">
+          <div className="absolute inset-0 overflow-hidden">
+            <video
+              autoPlay
+              loop
+              muted
+              playsInline
+              poster="/images/gym-17.jpeg"
+              className="h-full w-full object-cover object-center opacity-55"
             >
-              Calibrated Olympic steel, combat turf conditioning, tailored macro blueprints, and
-              live floor coaching—built to turn raw discipline into measurable PRs.
-            </motion.p>
+              <source src="/videos/forge-hero.mp4" type="video/mp4" />
+            </video>
 
-            <motion.div
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.28 }}
-              className="mt-7 flex flex-wrap items-center gap-3.5"
-            >
-              <Link
-                to={ROUTES.FIND_MY_PATH}
-                className="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-7 py-3.5 font-mono text-xs font-bold uppercase tracking-wider text-[var(--accent-ink)] transition-transform hover:scale-[1.03]"
-              >
-                <span>Start Your Path</span>
-                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-              <Link
-                to={ROUTES.PROGRAMS}
-                className="inline-flex items-center gap-2 rounded-full border border-[#F4F1E8]/35 bg-[#0E0F0D]/80 px-6 py-3.5 font-mono text-xs uppercase tracking-wider text-[#F4F1E8] backdrop-blur transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
-              >
-                <span>Explore Programs</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </motion.div>
+            <GymAtmosphereCanvas />
 
-            <div className="mt-8 flex flex-wrap items-center gap-4">
-              <div className="flex -space-x-3">
-                {['/images/gym-10.jpg', '/images/gym-03.webp', '/images/gym-19.jpeg', '/images/gym-09.jpg'].map(
-                  (src, idx) => (
-                    <img
-                      key={src}
-                      src={src}
-                      alt={`Forge House athlete ${idx + 1}`}
-                      className="h-10 w-10 rounded-full border-2 border-[#0E0F0D] object-cover"
-                    />
-                  )
-                )}
-              </div>
-              <div>
-                <p className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--accent)]">
-                  +420 ACTIVE LIFTERS
-                </p>
-                <p className="text-xs text-[#F4F1E8]/75">
-                  {trainers.length} coaches on deck • {workoutPlans.length} structured programs •{' '}
-                  {events.length} upcoming events
-                </p>
-              </div>
-            </div>
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  'radial-gradient(circle at 72% 30%, rgba(212,255,63,0.16), transparent 48%), linear-gradient(180deg, rgba(14,15,13,0.55) 0%, rgba(14,15,13,0.82) 72%, var(--bg) 100%)',
+              }}
+            />
           </div>
 
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.6, delay: 0.15 }}
-            className="lg:col-span-5"
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-6 select-none text-center font-display text-[17vw] leading-[0.8] tracking-tight text-[#F4F1E8]/[0.045]"
           >
-            <LiveFloorPulse />
-          </motion.div>
-        </div>
-      </section>
+            FORGE HOUSE
+          </div>
+
+          <div className="relative mx-auto grid w-full max-w-[1440px] items-center gap-6 px-5 sm:px-8 lg:grid-cols-12 lg:gap-8 lg:px-12 xl:gap-10">
+            <div className="lg:col-span-6">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <div className="inline-flex min-h-[30px] items-center gap-2 rounded-full border border-[#F4F1E8]/25 bg-[#0E0F0D]/85 px-3.5 py-1 backdrop-blur-md">
+                  <span className="h-2 w-2 animate-ping rounded-full bg-[var(--accent)]" />
+                  <AnimatePresence mode="wait">
+                    <motion.span
+                      key={mantraIdx}
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ duration: 0.28 }}
+                      className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--accent)]"
+                    >
+                      {MOTIVATIONAL_MANTRAS[mantraIdx]}
+                    </motion.span>
+                  </AnimatePresence>
+                </div>
+
+                <span className="hidden rounded-full border border-[var(--accent)]/30 bg-[#0E0F0D]/75 px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-[#F4F1E8]/80 lg:inline-flex">
+                  {runnerProgress >= 0.96
+                    ? 'TRACK COMPLETE • SCROLL TO CONTINUE'
+                    : `SCROLL TO RUN • PT 0${activeStage + 1}/04`}
+                </span>
+              </div>
+
+              <div className="relative mt-[clamp(0.65rem,1.8vh,1.1rem)]">
+                <RunnerTrackCurve
+                  progress={runnerProgress}
+                  direction={runnerDir}
+                  activeStage={activeStage}
+                  onSelectStage={handleSelectStage}
+                />
+
+                <motion.h1
+                  initial={{ opacity: 0, y: 22 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.55, delay: 0.1 }}
+                  className="font-display text-[clamp(2.55rem,min(4.25vw,8.4vh),4.75rem)] uppercase leading-[0.89] tracking-tight text-[#F4F1E8]"
+                >
+                  IRON SHARPENS
+                  <span className="block text-[var(--accent)]">IRON.</span>
+                  <span className="mt-1 block text-[#F4F1E8]/90">
+                    BUILT IN THE DARK.
+                  </span>
+                </motion.h1>
+              </div>
+
+              <motion.p
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.22 }}
+                className="mt-[clamp(0.65rem,1.8vh,1.1rem)] max-w-md text-sm leading-relaxed text-[#F4F1E8]/85 sm:text-[15px]"
+              >
+                Calibrated Olympic steel, combat turf conditioning, tailored macro blueprints, and
+                live floor coaching—built to turn raw discipline into measurable PRs.
+              </motion.p>
+
+              <motion.div
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.28 }}
+                className="mt-[clamp(0.85rem,2.2vh,1.4rem)] flex flex-wrap items-center gap-3"
+              >
+                <Link
+                  to={ROUTES.FIND_MY_PATH}
+                  className="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-6 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-[var(--accent-ink)] transition-transform hover:scale-[1.03] sm:py-3"
+                >
+                  <span>Start Your Path</span>
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+                <Link
+                  to={ROUTES.PROGRAMS}
+                  className="inline-flex items-center gap-2 rounded-full border border-[#F4F1E8]/35 bg-[#0E0F0D]/80 px-5 py-2.5 font-mono text-xs uppercase tracking-wider text-[#F4F1E8] backdrop-blur transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)] sm:py-3"
+                >
+                  <span>Explore Programs</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </motion.div>
+
+              <div className="mt-[clamp(0.85rem,2.4vh,1.6rem)] flex flex-wrap items-center gap-3.5">
+                <div className="flex -space-x-2.5">
+                  {['/images/gym-10.jpg', '/images/gym-03.webp', '/images/gym-19.jpeg', '/images/gym-09.jpg'].map(
+                    (src, idx) => (
+                      <img
+                        key={src}
+                        src={src}
+                        alt={`Forge House athlete ${idx + 1}`}
+                        className="h-9 w-9 rounded-full border-2 border-[#0E0F0D] object-cover"
+                      />
+                    )
+                  )}
+                </div>
+                <div>
+                  <p className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--accent)]">
+                    +420 ACTIVE LIFTERS
+                  </p>
+                  <p className="text-xs text-[#F4F1E8]/75">
+                    {trainers.length} coaches on deck • {workoutPlans.length} structured programs •{' '}
+                    {events.length} upcoming events
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.6, delay: 0.15 }}
+              className="lg:col-span-6"
+            >
+              <LiveFloorPulse
+                activeStage={activeStage}
+                onSelectStage={handleSelectStage}
+              />
+            </motion.div>
+          </div>
+        </section>
+      </div>
 
       {/* KINETIC TICKER */}
       <div className="overflow-hidden border-b border-[var(--border)] bg-[var(--accent)] py-3 text-[var(--accent-ink)]">
@@ -336,7 +410,7 @@ export default function HomePage() {
             ))}
           </div>
 
-          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <Link
               to={ROUTES.JOIN}
               className="flex items-center justify-between rounded-2xl border border-[var(--accent)]/60 bg-[var(--accent)]/10 px-5 py-4 transition-colors hover:bg-[var(--accent)]/20"
@@ -346,6 +420,17 @@ export default function HomePage() {
                 <p className="font-display text-2xl uppercase">JOIN THE HOUSE</p>
               </div>
               <ArrowUpRight className="h-5 w-5 text-[var(--accent)]" />
+            </Link>
+
+            <Link
+              to={ROUTES.PAYMENTS}
+              className="flex items-center justify-between rounded-2xl border border-[var(--border-strong)] bg-[var(--bg)] px-5 py-4 transition-colors hover:border-[var(--accent)]"
+            >
+              <div>
+                <p className="font-mono text-[11px] uppercase text-[var(--accent)]">BILLING</p>
+                <p className="font-display text-2xl uppercase">PAYMENT PAGE</p>
+              </div>
+              <CreditCard className="h-5 w-5 text-[var(--accent)]" />
             </Link>
 
             <Link
@@ -364,7 +449,7 @@ export default function HomePage() {
               className="flex items-center justify-between rounded-2xl border border-[var(--border-strong)] bg-[var(--bg)] px-5 py-4 transition-colors hover:border-[var(--accent)]"
             >
               <div>
-                <p className="font-mono text-[11px] uppercase text-[var(--accent)]">ATHLETE HUB</p>
+                <p className="font-mono text-[11px] uppercase text-[var(--accent)]">ATHLETE LOGIN</p>
                 <p className="font-display text-2xl uppercase">MEMBER PORTAL</p>
               </div>
               <User className="h-5 w-5 text-[var(--accent)]" />
@@ -375,8 +460,8 @@ export default function HomePage() {
               className="flex items-center justify-between rounded-2xl border border-[var(--border-strong)] bg-[var(--bg)] px-5 py-4 transition-colors hover:border-[var(--accent)]"
             >
               <div>
-                <p className="font-mono text-[11px] uppercase text-[var(--accent)]">CLUB OPS</p>
-                <p className="font-display text-2xl uppercase">ADMIN CONSOLE</p>
+                <p className="font-mono text-[11px] uppercase text-[var(--accent)]">TEAM LOGIN</p>
+                <p className="font-display text-2xl uppercase">STAFF PORTAL</p>
               </div>
               <ShieldCheck className="h-5 w-5 text-[var(--accent)]" />
             </Link>
