@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   CheckCircle2,
+  LogOut,
   Pencil,
   Plus,
   Search,
@@ -43,6 +44,7 @@ export default function AdminDashboardPage() {
     trainers,
     workoutPlans,
     demoAuth,
+    setDemoAuth,
     assignDietToMember,
   } = useForgeData();
 
@@ -242,6 +244,15 @@ export default function AdminDashboardPage() {
             </h1>
           </div>
         </div>
+
+        <button
+          type="button"
+          onClick={() => setDemoAuth((prev) => ({ ...prev, staffUser: null }))}
+          className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] px-4 py-2.5 font-mono text-xs uppercase text-[var(--ink-muted)] transition-colors hover:border-[var(--accent)] hover:text-[var(--ink)]"
+        >
+          <LogOut className="h-4 w-4" aria-hidden="true" />
+          <span>Sign Out</span>
+        </button>
       </div>
 
       {/* KPI Cards */}
