@@ -8,6 +8,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
+import Carousel from '../components/Carousel';
 import PixelCard from '../components/PixelCard';
 import { EmptyState, LoadingState } from '../components/StateFeedback';
 import { useForgeData } from '../context/ForgeContext';
@@ -21,8 +22,11 @@ export default function MembershipPage() {
   const { membershipPlans, theme, apiLoading, refreshClubData } = useForgeData();
   const [compareIds, setCompareIds] = useState([1, 2, 3]);
   const [expandedPlanId, setExpandedPlanId] = useState(null);
+  const [carouselEffect, setCarouselEffect] = useState('tilt');
+  const [carouselIndex, setCarouselIndex] = useState(0);
 
   const toggleCompare = (planId) => {
+    setCarouselIndex(0);
     setCompareIds((prev) => {
       if (prev.includes(planId)) {
         return prev.filter((id) => id !== planId);
@@ -365,110 +369,299 @@ export default function MembershipPage() {
         })()}
       </AnimatePresence>
 
-      {/* Side-by-Side Comparison Matrix (Up to 3 Plans) */}
+      {/* Side-by-Side Matrix + Interactive Plan Carousel */}
       <section className="mt-10 rounded-[2rem] border border-[var(--border-strong)] bg-[var(--surface)] p-6 sm:p-8">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-col justify-between gap-4 border-b border-[var(--border)] pb-5 lg:flex-row lg:items-end">
           <div>
             <span className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--accent)]">
               Side-By-Side Matrix
             </span>
             <h2 className="mt-1 font-display text-4xl uppercase">PLAN COMPARISON</h2>
           </div>
-          <div className="flex flex-wrap gap-2">
-            {comparedPlans.map((p) => (
-              <button
-                key={p.plan_id}
-                type="button"
-                onClick={() => toggleCompare(p.plan_id)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg)] px-3 py-1.5 font-mono text-[11px] text-[var(--ink)]"
-              >
-                <span>{p.plan_name}</span>
-                <X className="h-3.5 w-3.5 text-[var(--ink-muted)]" />
-              </button>
-            ))}
+
+          <div className="flex flex-wrap items-center gap-3">
+            {/* Carousel Effect Switcher */}
+            <div
+              className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--bg)] p-1"
+              role="group"
+              aria-label="Carousel transition effect"
+            >
+              {['tilt', 'scale', 'cube', 'slide'].map((eff) => (
+                <button
+                  key={eff}
+                  type="button"
+                  onClick={() => setCarouselEffect(eff)}
+                  className={`rounded-full px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider transition ${
+                    carouselEffect === eff
+                      ? 'bg-[var(--accent)] font-bold text-[var(--accent-ink)]'
+                      : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
+                  }`}
+                >
+                  {eff}
+                </button>
+              ))}
+            </div>
+
+            {/* Active Compared Plan Chips (Toggle any plan in/out, up to 3) */}
+            <div className="flex flex-wrap gap-2">
+              {membershipPlans.map((p) => {
+                const isSelected = compareIds.includes(p.plan_id);
+                return (
+                  <button
+                    key={p.plan_id}
+                    type="button"
+                    onClick={() => {
+                      setCarouselIndex(0);
+                      toggleCompare(p.plan_id);
+                    }}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-[11px] transition ${
+                      isSelected
+                        ? 'border-[var(--accent)]/70 bg-[var(--accent)]/12 text-[var(--ink)]'
+                        : 'border-[var(--border)] bg-[var(--bg)] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:text-[var(--ink)]'
+                    }`}
+                  >
+                    <span>{p.plan_name}</span>
+                    {isSelected ? (
+                      <X className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" />
+                    ) : (
+                      <span className="font-bold text-[var(--accent)]">+</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
 
         {comparedPlans.length === 0 ? (
           <p className="mt-6 text-sm text-[var(--ink-muted)]">
-            Click any plan card above and choose “+ Compare Plan” to compare pricing, discounts,
-            and included coaching features.
+            Select up to 3 plans above to inspect them in the interactive deck and compare
+            pricing side by side.
           </p>
         ) : (
-          <div className="mt-6 overflow-x-auto">
-            <table className="w-full min-w-[600px] border-collapse text-left text-sm">
-              <thead>
-                <tr className="border-b border-[var(--border)]">
-                  <th className="py-3 pr-4 font-mono text-xs uppercase text-[var(--ink-muted)]">
-                    Metric
-                  </th>
-                  {comparedPlans.map((p) => (
-                    <th key={p.plan_id} className="px-4 py-3 font-display text-2xl uppercase">
-                      {p.plan_name}
+          <div className="mt-7 grid items-start gap-8 lg:grid-cols-12">
+            {/* Left: React Bits Interactive Plan Deck Carousel */}
+            <div className="flex flex-col items-center lg:col-span-5">
+              <Carousel
+                key={comparedPlans.map((p) => p.plan_id).join('-')}
+                baseWidth={400}
+                aspectRatio={0.96}
+                gap={16}
+                radius={22}
+                frame
+                effect={carouselEffect}
+                indicator="bars"
+                arrows
+                loop={comparedPlans.length > 1}
+                theme={theme === 'light' ? 'light' : 'dark'}
+                onChange={(idx) => setCarouselIndex(idx)}
+                items={comparedPlans.map((p) => {
+                  const discounted = getDiscountedPrice(p.price, p.discount);
+                  const monthly = Math.round(discounted / p.months);
+                  const savings = Math.max(0, Number(p.price) - discounted);
+                  return (
+                    <div
+                      key={p.plan_id}
+                      className="flex h-full flex-col justify-between p-5 text-left sm:p-6"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest ${
+                              p.featured
+                                ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
+                                : 'border border-[var(--border-strong)] bg-[var(--bg)] text-[var(--ink-muted)]'
+                            }`}
+                          >
+                            {p.badge}
+                          </span>
+                          {p.discount > 0 && (
+                            <span className="font-mono text-[11px] font-bold text-[var(--accent)]">
+                              SAVE {formatINR(savings)}
+                            </span>
+                          )}
+                        </div>
+
+                        <h3 className="mt-4 font-display text-3xl uppercase leading-none tracking-wide text-[var(--ink)]">
+                          {p.plan_name}
+                        </h3>
+                        <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[var(--ink-muted)]">
+                          {p.details}
+                        </p>
+
+                        <div className="mt-4 flex items-baseline gap-2.5">
+                          <span className="font-display text-4xl leading-none text-[var(--accent)]">
+                            {formatINR(discounted)}
+                          </span>
+                          {p.discount > 0 && (
+                            <span className="font-mono text-xs text-[var(--ink-muted)] line-through">
+                              {formatINR(p.price)}
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-1 font-mono text-[10.5px] uppercase tracking-wider text-[var(--ink-muted)]">
+                          {p.months} {p.months === 1 ? 'Month' : 'Months'} •{' '}
+                          {formatINR(monthly)}/mo effective
+                        </p>
+                      </div>
+
+                      <div className="mt-4 border-t border-[var(--border)] pt-3.5">
+                        <ul className="space-y-1.5">
+                          {(p.features || []).slice(0, 3).map((feat) => (
+                            <li
+                              key={feat}
+                              className="flex items-start gap-2 text-xs text-[var(--ink)]/90"
+                            >
+                              <Check
+                                className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent)]"
+                                aria-hidden="true"
+                              />
+                              <span className="line-clamp-1">{feat}</span>
+                            </li>
+                          ))}
+                        </ul>
+
+                        <div className="mt-4 flex items-center gap-2">
+                          <Link
+                            to={`${ROUTES.JOIN}?planId=${p.plan_id}`}
+                            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[var(--accent)] py-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--accent-ink)] transition hover:brightness-110"
+                          >
+                            <span>Enroll</span>
+                            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => setExpandedPlanId(p.plan_id)}
+                            className="rounded-full border border-[var(--border-strong)] bg-[var(--bg)] px-3.5 py-2 font-mono text-[10.5px] uppercase tracking-wider text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                          >
+                            Full Dossier
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              />
+            </div>
+
+            {/* Right: Side-by-Side Comparison Matrix synced with active carousel slide */}
+            <div className="overflow-x-auto lg:col-span-7">
+              <table className="w-full min-w-[540px] border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-[var(--border)]">
+                    <th className="py-3 pr-4 font-mono text-xs uppercase text-[var(--ink-muted)]">
+                      Metric
                     </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--border)]">
-                <tr>
-                  <td className="py-3.5 pr-4 font-mono text-xs uppercase text-[var(--ink-muted)]">
-                    Duration
-                  </td>
-                  {comparedPlans.map((p) => (
-                    <td key={p.plan_id} className="px-4 py-3.5 font-medium">
-                      {p.months} {p.months === 1 ? 'Month' : 'Months'}
+                    {comparedPlans.map((p, idx) => {
+                      const isFocused = idx === carouselIndex;
+                      return (
+                        <th
+                          key={p.plan_id}
+                          className={`rounded-t-xl px-4 py-3 font-display text-2xl uppercase transition-colors ${
+                            isFocused
+                              ? 'bg-[var(--accent)]/[0.08] text-[var(--accent)]'
+                              : ''
+                          }`}
+                        >
+                          <div className="flex flex-col gap-1">
+                            <span>{p.plan_name}</span>
+                            {isFocused && (
+                              <span className="w-fit rounded-full bg-[var(--accent)]/20 px-2 py-0.5 font-mono text-[9px] font-bold tracking-widest text-[var(--accent)]">
+                                IN DECK FOCUS
+                              </span>
+                            )}
+                          </div>
+                        </th>
+                      );
+                    })}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border)]">
+                  <tr>
+                    <td className="py-3.5 pr-4 font-mono text-xs uppercase text-[var(--ink-muted)]">
+                      Duration
                     </td>
-                  ))}
-                </tr>
-                <tr>
-                  <td className="py-3.5 pr-4 font-mono text-xs uppercase text-[var(--ink-muted)]">
-                    Discount
-                  </td>
-                  {comparedPlans.map((p) => (
-                    <td key={p.plan_id} className="px-4 py-3.5 font-mono text-[var(--accent)]">
-                      {p.discount}%
+                    {comparedPlans.map((p, idx) => (
+                      <td
+                        key={p.plan_id}
+                        className={`px-4 py-3.5 font-medium transition-colors ${
+                          idx === carouselIndex ? 'bg-[var(--accent)]/[0.05]' : ''
+                        }`}
+                      >
+                        {p.months} {p.months === 1 ? 'Month' : 'Months'}
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <td className="py-3.5 pr-4 font-mono text-xs uppercase text-[var(--ink-muted)]">
+                      Discount
                     </td>
-                  ))}
-                </tr>
-                <tr>
-                  <td className="py-3.5 pr-4 font-mono text-xs uppercase text-[var(--ink-muted)]">
-                    Total Payable
-                  </td>
-                  {comparedPlans.map((p) => (
-                    <td key={p.plan_id} className="px-4 py-3.5 font-display text-2xl">
-                      {formatINR(getDiscountedPrice(p.price, p.discount))}
+                    {comparedPlans.map((p, idx) => (
+                      <td
+                        key={p.plan_id}
+                        className={`px-4 py-3.5 font-mono text-[var(--accent)] transition-colors ${
+                          idx === carouselIndex ? 'bg-[var(--accent)]/[0.05]' : ''
+                        }`}
+                      >
+                        {p.discount}%
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <td className="py-3.5 pr-4 font-mono text-xs uppercase text-[var(--ink-muted)]">
+                      Total Payable
                     </td>
-                  ))}
-                </tr>
-                <tr>
-                  <td className="py-3.5 pr-4 font-mono text-xs uppercase text-[var(--ink-muted)]">
-                    Effective / Month
-                  </td>
-                  {comparedPlans.map((p) => (
-                    <td key={p.plan_id} className="px-4 py-3.5 font-mono">
-                      {formatINR(
-                        Math.round(getDiscountedPrice(p.price, p.discount) / p.months)
-                      )}
-                      /mo
+                    {comparedPlans.map((p, idx) => (
+                      <td
+                        key={p.plan_id}
+                        className={`px-4 py-3.5 font-display text-2xl transition-colors ${
+                          idx === carouselIndex ? 'bg-[var(--accent)]/[0.05]' : ''
+                        }`}
+                      >
+                        {formatINR(getDiscountedPrice(p.price, p.discount))}
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <td className="py-3.5 pr-4 font-mono text-xs uppercase text-[var(--ink-muted)]">
+                      Effective / Month
                     </td>
-                  ))}
-                </tr>
-                <tr>
-                  <td className="py-3.5 pr-4 font-mono text-xs uppercase text-[var(--ink-muted)]">
-                    Key Benefits
-                  </td>
-                  {comparedPlans.map((p) => (
-                    <td key={p.plan_id} className="px-4 py-3.5 align-top">
-                      <ul className="space-y-1.5 text-xs text-[var(--ink-muted)]">
-                        {(p.features || []).map((f) => (
-                          <li key={f}>• {f}</li>
-                        ))}
-                      </ul>
+                    {comparedPlans.map((p, idx) => (
+                      <td
+                        key={p.plan_id}
+                        className={`px-4 py-3.5 font-mono transition-colors ${
+                          idx === carouselIndex ? 'bg-[var(--accent)]/[0.05]' : ''
+                        }`}
+                      >
+                        {formatINR(
+                          Math.round(getDiscountedPrice(p.price, p.discount) / p.months)
+                        )}
+                        /mo
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <td className="py-3.5 pr-4 font-mono text-xs uppercase text-[var(--ink-muted)]">
+                      Key Benefits
                     </td>
-                  ))}
-                </tr>
-              </tbody>
-            </table>
+                    {comparedPlans.map((p, idx) => (
+                      <td
+                        key={p.plan_id}
+                        className={`px-4 py-3.5 align-top transition-colors ${
+                          idx === carouselIndex ? 'bg-[var(--accent)]/[0.05]' : ''
+                        }`}
+                      >
+                        <ul className="space-y-1.5 text-xs text-[var(--ink-muted)]">
+                          {(p.features || []).map((f) => (
+                            <li key={f}>• {f}</li>
+                          ))}
+                        </ul>
+                      </td>
+                    ))}
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
       </section>
