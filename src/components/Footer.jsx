@@ -6,9 +6,14 @@ export default function Footer() {
   const { pathname } = useLocation();
   const isMembershipPage = pathname === ROUTES.MEMBERSHIP;
   const isFacilitiesPage = pathname === ROUTES.FACILITIES;
+  const isMemberPortal =
+    pathname === ROUTES.MEMBER_DASHBOARD || pathname === ROUTES.AUTH;
   const hidePathBanner =
-    isMembershipPage || isFacilitiesPage || pathname.startsWith(ROUTES.TRAINERS);
-  const hideWordmark = isMembershipPage || isFacilitiesPage;
+    isMembershipPage ||
+    isFacilitiesPage ||
+    isMemberPortal ||
+    pathname.startsWith(ROUTES.TRAINERS);
+  const hideWordmark = isMembershipPage || isFacilitiesPage || isMemberPortal;
 
   return (
     <footer className="relative overflow-hidden border-t border-[var(--border)] bg-[var(--surface)] pt-14 text-[var(--ink)]">
