@@ -41,7 +41,7 @@ export const HERO_ZONES = [
       id: 1,
       name: 'Vikram Rathore',
       role: 'Barbell Pit',
-      avatar: '/images/gym-18.jpeg',
+      avatar: '/images/trainers/coach-vikram.jpg',
     },
   },
   {
@@ -84,7 +84,7 @@ export const HERO_ZONES = [
       id: 3,
       name: 'Rohan Kulkarni',
       role: 'Combat Turf',
-      avatar: '/images/gym-09.jpg',
+      avatar: '/images/trainers/coach-rohan.webp',
     },
   },
   {
@@ -127,7 +127,7 @@ export const HERO_ZONES = [
       id: 7,
       name: 'Dr. Kavya Iyer',
       role: 'Sports Dietitian',
-      avatar: '/images/dietitian-coach.png',
+      avatar: '/images/trainers/dietitian-kavya.webp',
     },
   },
   {
@@ -170,7 +170,7 @@ export const HERO_ZONES = [
       id: 4,
       name: 'Devika Menon',
       role: 'Mobility Studio',
-      avatar: '/images/gym-07.jpg',
+      avatar: '/images/trainers/coach-devika.avif',
     },
   },
 ];

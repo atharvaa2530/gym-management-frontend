@@ -51,7 +51,7 @@ const ROLE_CONFIG = {
     label: 'Dietitian',
     badge: 'NUTRITION LAB',
     headline: 'ENGINEER MACROS & MEAL PLANS.',
-    photo: '/images/dietitian-coach.png',
+    photo: '/images/trainers/dietitian-kavya.webp',
     icon: Utensils,
     perks: [
       'Create & edit calorie/protein dietplans blueprints',

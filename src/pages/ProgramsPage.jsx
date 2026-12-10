@@ -401,9 +401,9 @@ export default function ProgramsPage() {
             <div className="grid items-center gap-6 border-b border-[var(--border)] pb-8 lg:grid-cols-12">
               <div className="lg:col-span-5">
                 <img
-                  src="/images/dietitian-coach.png"
+                  src="/images/trainers/dietitian-kavya.webp"
                   alt="Forge House Sports Dietitian"
-                  className="h-64 w-full rounded-3xl border border-[var(--border-strong)] object-cover"
+                  className="h-64 w-full rounded-3xl border border-[var(--border-strong)] object-cover object-[center_20%]"
                 />
               </div>
               <div className="lg:col-span-7">

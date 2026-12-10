@@ -613,7 +613,7 @@ export default function MemberDashboardPage() {
         <div className="grid items-center gap-6 lg:grid-cols-12">
           <div className="flex items-center gap-4 lg:col-span-5">
             <img
-              src={assignedDietitian?.photo || '/images/dietitian-coach.png'}
+              src={assignedDietitian?.photo || '/images/trainers/dietitian-kavya.webp'}
               alt={assignedDietitian?.trainer_name || 'Club Dietitian'}
               className="h-24 w-24 shrink-0 rounded-2xl border border-[var(--accent)]/60 object-cover"
             />

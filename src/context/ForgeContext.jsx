@@ -42,7 +42,7 @@ export function ForgeProvider({ children }) {
     seedSnapshot.members
   );
   const [trainers, setTrainers, resetTrainers] = useDomainState(
-    'fh_v3_trainers',
+    'fh_v4_trainers',
     seedSnapshot.trainers
   );
   const [membershipPlans, setMembershipPlans, resetMembershipPlans] = useDomainState(
@@ -70,7 +70,7 @@ export function ForgeProvider({ children }) {
     seedSnapshot.membersDiets
   );
   const [trainerSchedule, setTrainerSchedule, resetTrainerSchedule] = useDomainState(
-    'fh_trainer_schedule',
+    'fh_v2_trainer_schedule',
     seedSnapshot.trainerSchedule
   );
   const [events, setEvents, resetEvents] = useDomainState(
@@ -94,7 +94,7 @@ export function ForgeProvider({ children }) {
     seedSnapshot.activities
   );
   const [staffAccounts, setStaffAccounts, resetStaffAccounts] = useDomainState(
-    'fh_v3_staff_accounts',
+    'fh_v4_staff_accounts',
     seedSnapshot.staffAccounts
   );
 
@@ -546,13 +546,13 @@ export function ForgeProvider({ children }) {
     const roleMeta = {
       trainer: {
         roleLabel: 'Gym Trainer',
-        photo: '/images/gym-10.jpg',
+        photo: '/images/trainers/coach-ananya.jpg',
         defaultTab: 'assignments',
         prefix: 'TRN',
       },
       dietitian: {
         roleLabel: 'Club Dietitian',
-        photo: '/images/dietitian-coach.png',
+        photo: '/images/trainers/dietitian-kavya.webp',
         defaultTab: 'diets',
         prefix: 'DIE',
       },

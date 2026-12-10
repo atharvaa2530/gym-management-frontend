@@ -24,7 +24,7 @@ export const DEMO_STAFF_ACCOUNTS = [
     name: 'Vikram Rathore',
     email: 'trainer.demo@forgehouse.club',
     department: 'Strength & Barbell Pit',
-    photo: '/images/gym-18.jpeg',
+    photo: '/images/trainers/coach-vikram.jpg',
     defaultTab: 'assignments',
   },
   {
@@ -34,7 +34,7 @@ export const DEMO_STAFF_ACCOUNTS = [
     name: 'Nandini Kulkarni',
     email: 'reception.demo@forgehouse.club',
     department: 'Front Desk & Check-In',
-    photo: '/images/gym-10.jpg',
+    photo: '/images/trainers/coach-ananya.jpg',
     defaultTab: 'attendance',
   },
   {
@@ -44,7 +44,7 @@ export const DEMO_STAFF_ACCOUNTS = [
     name: 'Dr. Kavya Iyer',
     email: 'dietitian.demo@forgehouse.club',
     department: 'Nutrition & Macro Lab',
-    photo: '/images/dietitian-coach.png',
+    photo: '/images/trainers/dietitian-kavya.webp',
     defaultTab: 'diets',
   },
   {
@@ -54,7 +54,7 @@ export const DEMO_STAFF_ACCOUNTS = [
     name: 'Devika Menon',
     email: 'admin.demo@forgehouse.club',
     department: 'Full Club Operations',
-    photo: '/images/gym-07.jpg',
+    photo: '/images/trainers/coach-devika.avif',
     defaultTab: 'members',
   },
 ];
