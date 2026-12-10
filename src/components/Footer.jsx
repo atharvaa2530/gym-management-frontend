@@ -22,7 +22,8 @@ export default function Footer() {
     isFacilitiesPage ||
     isMemberPortal ||
     isStaffPortal ||
-    isJoinPage;
+    isJoinPage ||
+    pathname.startsWith(ROUTES.TRAINERS);
 
   return (
     <footer className="relative overflow-hidden border-t border-[var(--border)] bg-[var(--surface)] pt-14 text-[var(--ink)]">
