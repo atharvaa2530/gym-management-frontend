@@ -9,14 +9,20 @@ export default function Footer() {
   const isMemberPortal =
     pathname === ROUTES.MEMBER_DASHBOARD || pathname === ROUTES.AUTH;
   const isStaffPortal = pathname === ROUTES.ADMIN_DASHBOARD;
+  const isJoinPage = pathname === ROUTES.JOIN;
   const hidePathBanner =
     isMembershipPage ||
     isFacilitiesPage ||
     isMemberPortal ||
     isStaffPortal ||
+    isJoinPage ||
     pathname.startsWith(ROUTES.TRAINERS);
   const hideWordmark =
-    isMembershipPage || isFacilitiesPage || isMemberPortal || isStaffPortal;
+    isMembershipPage ||
+    isFacilitiesPage ||
+    isMemberPortal ||
+    isStaffPortal ||
+    isJoinPage;
 
   return (
     <footer className="relative overflow-hidden border-t border-[var(--border)] bg-[var(--surface)] pt-14 text-[var(--ink)]">
