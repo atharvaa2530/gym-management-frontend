@@ -192,30 +192,41 @@ export default function JoinPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-      <div className="grid gap-10 lg:grid-cols-12">
-        {/* Left Visual Column */}
+    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
+      <div className="grid items-stretch gap-8 lg:grid-cols-12 lg:gap-10">
+        {/* Left Full-Bleed Video Showcase with Content Overlay */}
         <div className="lg:col-span-5">
-          <div className="overflow-hidden rounded-[2rem] border border-[var(--border-strong)] bg-[var(--surface)]">
-            <img
-              src="/images/gym-04.jpg"
-              alt="No More Excuses athlete"
-              className="h-72 w-full object-cover"
+          <div className="relative flex min-h-[460px] flex-col justify-end overflow-hidden rounded-[2rem] border border-[var(--border-strong)] bg-[#0E0F0D] shadow-2xl shadow-black/40 lg:h-full lg:min-h-[540px]">
+            <video
+              src="/videos/join-athlete.mp4"
+              poster="/images/gym-04.jpg"
+              autoPlay
+              loop
+              muted
+              playsInline
+              preload="metadata"
+              aria-hidden="true"
+              className="absolute inset-0 h-full w-full object-cover"
             />
-            <div className="p-6">
-              <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-[var(--accent)]">
+            <div
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0E0F0D]/95 via-[#0E0F0D]/60 to-[#0E0F0D]/20"
+              aria-hidden="true"
+            />
+
+            <div className="relative z-10 p-6 sm:p-7">
+              <span className="inline-block rounded-full border border-[var(--accent)]/40 bg-[#0E0F0D]/65 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--accent)] backdrop-blur-md">
                 MULTI-STEP REGISTRATION
               </span>
-              <h1 className="mt-2 font-display text-5xl uppercase leading-none">
+              <h1 className="mt-3 font-display text-4xl uppercase leading-none text-[#F4F1E8] sm:text-5xl">
                 JOIN FORGE HOUSE
               </h1>
-              <p className="mt-3 text-sm text-[var(--ink-muted)]">
+              <p className="mt-2.5 text-sm leading-relaxed text-[#F4F1E8]/80">
                 Progress saves automatically in your browser. If you close halfway, your draft
                 resumes cleanly right where you stopped.
               </p>
 
               {/* Step Indicator */}
-              <div className="mt-6 space-y-2.5">
+              <div className="mt-5 space-y-2.5">
                 {[
                   { n: 1, title: 'Athlete Profile' },
                   { n: 2, title: 'Plan & Training Goal' },
@@ -223,18 +234,20 @@ export default function JoinPage() {
                 ].map((s) => (
                   <div
                     key={s.n}
-                    className={`flex items-center justify-between rounded-2xl border px-4 py-3 font-mono text-xs uppercase ${
+                    className={`flex items-center justify-between rounded-2xl border px-4 py-3 font-mono text-xs uppercase backdrop-blur-md transition-colors ${
                       form.step === s.n
-                        ? 'border-[var(--accent)] bg-[var(--accent)]/10 text-[var(--accent)]'
+                        ? 'border-[var(--accent)] bg-[#0E0F0D]/75 text-[var(--accent)] shadow-[0_0_24px_-8px_var(--glow)]'
                         : form.step > s.n
-                          ? 'border-[var(--border-strong)] bg-[var(--bg)] text-[var(--ink)]'
-                          : 'border-[var(--border)] text-[var(--ink-muted)]'
+                          ? 'border-white/25 bg-[#0E0F0D]/65 text-[#F4F1E8]'
+                          : 'border-white/15 bg-[#0E0F0D]/45 text-[#F4F1E8]/70'
                     }`}
                   >
                     <span>
                       0{s.n}. {s.title}
                     </span>
-                    <span>{form.step > s.n ? 'DONE' : form.step === s.n ? 'ACTIVE' : 'NEXT'}</span>
+                    <span className="font-bold">
+                      {form.step > s.n ? 'DONE' : form.step === s.n ? 'ACTIVE' : 'NEXT'}
+                    </span>
                   </div>
                 ))}
               </div>
