@@ -5,8 +5,10 @@ import { PATH_NODES, PORTAL_NAV_ITEMS, PRIMARY_NAV_ITEMS, ROUTES } from '../util
 export default function Footer() {
   const { pathname } = useLocation();
   const isMembershipPage = pathname === ROUTES.MEMBERSHIP;
+  const isFacilitiesPage = pathname === ROUTES.FACILITIES;
   const hidePathBanner =
-    isMembershipPage || pathname.startsWith(ROUTES.TRAINERS);
+    isMembershipPage || isFacilitiesPage || pathname.startsWith(ROUTES.TRAINERS);
+  const hideWordmark = isMembershipPage || isFacilitiesPage;
 
   return (
     <footer className="relative overflow-hidden border-t border-[var(--border)] bg-[var(--surface)] pt-14 text-[var(--ink)]">
@@ -158,9 +160,9 @@ export default function Footer() {
       </div>
 
       {/* Massive Editorial Wordmark */}
-      <div className={`border-t border-[var(--border)] bg-[var(--bg)] ${isMembershipPage ? '' : 'pt-10'}`}>
+      <div className={`border-t border-[var(--border)] bg-[var(--bg)] ${hideWordmark ? '' : 'pt-10'}`}>
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          {!isMembershipPage && (
+          {!hideWordmark && (
           <div
             className="select-none overflow-hidden pb-6 text-center font-display text-[15vw] leading-[0.88] tracking-tight sm:text-[13vw] xl:text-[172px]"
             aria-hidden="true"
