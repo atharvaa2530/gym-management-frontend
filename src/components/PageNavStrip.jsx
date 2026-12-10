@@ -1,6 +1,15 @@
 import { Link, useLocation } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useForgeData } from '../context/ForgeContext';
 import { PRIMARY_NAV_ITEMS, ROUTES } from '../utils/routes';
+
+const ROLE_BREADCRUMB_LABELS = {
+  trainer: 'Trainer',
+  dietitian: 'Dietitian',
+  reception: 'Staff',
+  staff: 'Staff',
+  admin: 'Staff',
+};
 
 const WING_ORDER = [
   ...PRIMARY_NAV_ITEMS,
@@ -13,6 +22,7 @@ const WING_ORDER = [
 
 export default function PageNavStrip() {
   const { pathname } = useLocation();
+  const { demoAuth } = useForgeData();
 
   if (pathname === ROUTES.HOME) return null;
 
@@ -25,6 +35,11 @@ export default function PageNavStrip() {
     item.end ? pathname === item.to : pathname.startsWith(item.to)
   );
   const current = WING_ORDER[currentIdx] || { label: 'Club Page', to: pathname };
+  const staffRole = demoAuth?.staffUser?.role;
+  const displayLabel =
+    pathname.startsWith(ROUTES.ADMIN_DASHBOARD) && demoAuth?.staffUser
+      ? ROLE_BREADCRUMB_LABELS[staffRole] || 'Staff'
+      : current.label;
   const prevWing = currentIdx > 0 ? WING_ORDER[currentIdx - 1] : WING_ORDER[0];
   const nextWing =
     currentIdx >= 0 && currentIdx < WING_ORDER.length - 1
@@ -39,7 +54,7 @@ export default function PageNavStrip() {
             FORGE HOUSE
           </Link>
           <ChevronRight className="h-3.5 w-3.5 text-[var(--ink-muted)]" />
-          <span className="font-bold text-[var(--accent)]">{current.label}</span>
+          <span className="font-bold text-[var(--accent)]">{displayLabel}</span>
         </div>
 
         {!isPortalPage && (
