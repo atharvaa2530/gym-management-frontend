@@ -82,6 +82,8 @@ const PAGE_PORTALS = [
   },
 ];
 
+const CHECKPOINT_LABELS = ['BARBELL PIT', 'COMBAT TURF', 'ENGINE & DIET', 'RECOVERY & CLUB'];
+
 export default function HomePage() {
   const { trainers, workoutPlans, events } = useForgeData();
   const [mantraIdx, setMantraIdx] = useState(0);
@@ -222,7 +224,7 @@ export default function HomePage() {
                 <span className="hidden rounded-full border border-[var(--accent)]/30 bg-[#0E0F0D]/75 px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-[#F4F1E8]/80 lg:inline-flex">
                   {runnerProgress >= 0.96
                     ? 'TRACK COMPLETE • SCROLL TO CONTINUE'
-                    : `SCROLL TO RUN • PT 0${activeStage + 1}/04`}
+                    : `SCROLL TO RUN • 0${activeStage + 1} ${CHECKPOINT_LABELS[activeStage]}`}
                 </span>
               </div>
 
