@@ -41,9 +41,9 @@ const PAGE_PORTALS = [
   },
   {
     code: '02 // COACHING ROSTER',
-    title: 'MEET THE 6 SPECIALISTS',
+    title: 'MEET THE 11 SPECIALISTS',
     summary:
-      'Powerlifting, combat conditioning, hypertrophy, and mobility coaches with full weekly shift dossiers.',
+      '7 gym trainers, 3 sports dietitians, and our yoga coach with weekly shifts & authored programs.',
     photo: '/images/gym-10.jpg',
     to: ROUTES.TRAINERS,
     cta: 'View Roster',

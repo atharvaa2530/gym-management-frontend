@@ -1,58 +1,153 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowUpRight, Heart, Search } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Heart, Search } from 'lucide-react';
+import CircularCarousel from '../components/CircularCarousel';
+import ProfileCard from '../components/ProfileCard';
 import { EmptyState, LoadingState } from '../components/StateFeedback';
 import { useForgeData } from '../context/ForgeContext';
 
-export default function TrainersPage() {
-  const { trainers, favourites, toggleFavouriteTrainer, apiLoading, refreshClubData } =
-    useForgeData();
-  const [search, setSearch] = useState('');
-  const [specialty, setSpecialty] = useState('All');
+const inferCategory = (coach) => {
+  if (coach.category) return coach.category;
+  const spec = (coach.specialization || '').toLowerCase();
+  if (spec.includes('dietitian') || spec.includes('nutrition')) return 'Dietitian';
+  if (spec.includes('yoga')) return 'Yoga';
+  return 'Gym Trainer';
+};
 
-  const specialtyOptions = [
-    'All',
-    'Powerlifting',
-    'Hypertrophy',
-    'Combat',
-    'Endurance',
-    'Bodybuilding',
-    'Olympic',
-    'Dietitian',
+export default function TrainersPage() {
+  const navigate = useNavigate();
+  const {
+    trainers,
+    favourites,
+    toggleFavouriteTrainer,
+    theme,
+    apiLoading,
+    refreshClubData,
+  } = useForgeData();
+  const [search, setSearch] = useState('');
+  const [roleFilter, setRoleFilter] = useState('All');
+  const [ringPreset, setRingPreset] = useState('cylinder');
+
+  const counts = useMemo(() => {
+    const map = { All: trainers.length, 'Gym Trainer': 0, Dietitian: 0, Yoga: 0 };
+    trainers.forEach((coach) => {
+      const cat = inferCategory(coach);
+      map[cat] = (map[cat] || 0) + 1;
+    });
+    return map;
+  }, [trainers]);
+
+  const roleOptions = [
+    { value: 'All', label: `All (${counts.All})` },
+    { value: 'Gym Trainer', label: `Gym Trainers (${counts['Gym Trainer']})` },
+    { value: 'Dietitian', label: `Dietitians (${counts.Dietitian})` },
+    { value: 'Yoga', label: `Yoga (${counts.Yoga})` },
   ];
 
   const filtered = useMemo(() => {
+    const query = search.trim().toLowerCase();
     return trainers.filter((t) => {
-      const matchSpec =
-        specialty === 'All' ||
-        t.specialization.toLowerCase().includes(specialty.toLowerCase());
+      const cat = inferCategory(t);
+      const matchRole = roleFilter === 'All' || cat === roleFilter;
       const matchQuery =
-        !search.trim() ||
-        t.trainer_name.toLowerCase().includes(search.toLowerCase()) ||
-        t.specialization.toLowerCase().includes(search.toLowerCase()) ||
-        t.bio.toLowerCase().includes(search.toLowerCase());
-      return matchSpec && matchQuery;
+        !query ||
+        t.trainer_name.toLowerCase().includes(query) ||
+        t.specialization.toLowerCase().includes(query) ||
+        cat.toLowerCase().includes(query) ||
+        (t.bio || '').toLowerCase().includes(query);
+      return matchRole && matchQuery;
     });
-  }, [trainers, search, specialty]);
+  }, [trainers, search, roleFilter]);
+
+  const ringSource = filtered.length >= 3 ? filtered : trainers;
+  const ringItems = useMemo(
+    () =>
+      ringSource.map((coach) => ({
+        id: coach.trainer_id,
+        src: coach.photo,
+        alt: coach.trainer_name,
+        title: coach.trainer_name,
+        subtitle: `${inferCategory(coach)} // ${coach.specialization}`,
+      })),
+    [ringSource]
+  );
+
+  const ringFadeColor = theme === 'light' ? '#e8e3d5' : '#161814';
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-      <div className="border-b border-[var(--border)] pb-8">
-        <span className="font-mono text-xs uppercase tracking-[0.22em] text-[var(--accent)]">
-          COACHING ROSTER // TRAINERS TABLE
-        </span>
-        <h1 className="mt-2 font-display text-5xl uppercase tracking-wide sm:text-7xl">
-          MEET YOUR COACHES
-        </h1>
-        <p className="mt-3 max-w-2xl text-sm text-[var(--ink-muted)] sm:text-base">
-          Search specialists by discipline, favourite your preferred coaches, and open any
-          profile to see their authored programs and weekly floor shifts.
-        </p>
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+      {/* Compact Header */}
+      <div className="flex flex-col justify-between gap-4 border-b border-[var(--border)] pb-6 lg:flex-row lg:items-end">
+        <div>
+          <span className="font-mono text-xs uppercase tracking-[0.22em] text-[var(--accent)]">
+            COACHING ROSTER // {counts['Gym Trainer']} TRAINERS • {counts.Dietitian} DIETITIANS •{' '}
+            {counts.Yoga} YOGA
+          </span>
+          <h1 className="mt-1.5 font-display text-4xl uppercase tracking-wide sm:text-6xl">
+            MEET YOUR COACHES
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm text-[var(--ink-muted)] sm:text-base">
+            Filter strength coaches, clinical &amp; sports dietitians, and yoga instruction. Spin
+            the 3D ring or hover any holographic card to inspect coach dossiers.
+          </p>
+        </div>
       </div>
 
-      {/* Search & Specialization Filters */}
-      <div className="mt-8 flex flex-col gap-4 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 lg:flex-row lg:items-center lg:justify-between">
-        <div className="relative flex-1 max-w-md">
+      {/* 3D Interactive Coaching Ring (CircularCarousel) */}
+      {trainers.length > 0 && (
+        <section className="mt-6 overflow-hidden rounded-[2rem] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3.5">
+            <div className="flex items-center gap-2.5">
+              <span className="h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden="true" />
+              <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-[var(--accent)]">
+                3D SPECIALIST RING // DRAG TO ROTATE
+              </span>
+            </div>
+
+            <div
+              className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--bg)] p-1"
+              role="group"
+              aria-label="3D ring layout preset"
+            >
+              {['cylinder', 'orbit', 'wheel'].map((presetName) => (
+                <button
+                  key={presetName}
+                  type="button"
+                  onClick={() => setRingPreset(presetName)}
+                  className={`rounded-full px-3 py-1 font-mono text-[10px] uppercase tracking-wider transition ${
+                    ringPreset === presetName
+                      ? 'bg-[var(--accent)] font-bold text-[var(--accent-ink)]'
+                      : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
+                  }`}
+                >
+                  {presetName}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="relative mt-2 h-[310px] w-full sm:h-[380px] lg:h-[430px]">
+            <CircularCarousel
+              items={ringItems}
+              preset={ringPreset}
+              intro="rise"
+              cardWidth={195}
+              aspectRatio={0.82}
+              gap={22}
+              speed={11}
+              fadeColor={ringFadeColor}
+              captions
+              onItemClick={(item) => {
+                if (item?.id) navigate(`/trainers/${item.id}`);
+              }}
+            />
+          </div>
+        </section>
+      )}
+
+      {/* Search & Role Discipline Filter Bar */}
+      <div className="mt-8 flex flex-col gap-4 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="relative flex-1 lg:max-w-md">
           <Search
             className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]"
             aria-hidden="true"
@@ -61,30 +156,30 @@ export default function TrainersPage() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search coach name or specialty..."
+            placeholder="Search coach, dietitian, yoga or skill..."
             className="w-full rounded-full border border-[var(--border-strong)] bg-[var(--bg)] py-2.5 pl-11 pr-4 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)]"
           />
         </div>
 
         <div className="flex flex-wrap gap-2">
-          {specialtyOptions.map((opt) => (
+          {roleOptions.map((opt) => (
             <button
-              key={opt}
+              key={opt.value}
               type="button"
-              onClick={() => setSpecialty(opt)}
+              onClick={() => setRoleFilter(opt.value)}
               className={`rounded-full border px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-colors ${
-                specialty === opt
+                roleFilter === opt.value
                   ? 'border-[var(--accent)] bg-[var(--accent)] font-bold text-[var(--accent-ink)]'
                   : 'border-[var(--border)] bg-[var(--bg)] text-[var(--ink-muted)] hover:text-[var(--ink)]'
               }`}
             >
-              {opt}
+              {opt.label}
             </button>
           ))}
         </div>
       </div>
 
-      {/* Trainers Grid */}
+      {/* Holographic ProfileCards Grid */}
       {apiLoading && trainers.length === 0 ? (
         <div className="mt-8">
           <LoadingState label="Loading coaching roster..." />
@@ -96,86 +191,90 @@ export default function TrainersPage() {
             description={
               trainers.length === 0
                 ? 'No coaches are currently loaded. Connect your backend API or enable seed data.'
-                : 'No coaches matched your search or specialty filter.'
+                : 'No coaches matched your search or category filter.'
             }
             actionLabel={trainers.length === 0 ? 'Retry Sync' : 'Clear Filters'}
             onAction={() => {
               if (trainers.length === 0) refreshClubData();
               else {
                 setSearch('');
-                setSpecialty('All');
+                setRoleFilter('All');
               }
             }}
           />
         </div>
       ) : (
-        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {filtered.map((coach) => {
-          const isFav = favourites.trainers.includes(coach.trainer_id);
-          return (
-            <article
-              key={coach.trainer_id}
-              className="group flex flex-col overflow-hidden rounded-3xl border border-[var(--border-strong)] bg-[var(--surface)] transition-colors hover:border-[var(--accent)]"
-            >
-              <div className="relative aspect-[4/4.2] overflow-hidden">
-                <img
-                  src={coach.photo}
-                  alt={coach.trainer_name}
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+        <div className="mt-8 grid justify-items-center gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {filtered.map((coach) => {
+            const category = inferCategory(coach);
+            const isFav = favourites.trainers.includes(coach.trainer_id);
+            const dotColor =
+              category === 'Dietitian'
+                ? '#38bdf8'
+                : category === 'Yoga'
+                  ? '#c084fc'
+                  : '#d4ff3f';
+
+            const badgeStyle =
+              category === 'Dietitian'
+                ? 'border-sky-400/50 bg-black/75 text-sky-300'
+                : category === 'Yoga'
+                  ? 'border-purple-400/50 bg-black/75 text-purple-300'
+                  : 'border-[var(--accent)]/60 bg-black/75 text-[var(--accent)]';
+
+            return (
+              <div key={coach.trainer_id} className="flex w-full justify-center">
+                <ProfileCard
+                  avatarUrl={coach.photo}
+                  miniAvatarUrl={coach.photo}
+                  name={coach.trainer_name}
+                  title={coach.specialization}
+                  handle={
+                    coach.handle ||
+                    coach.trainer_name.toLowerCase().replace(/[^a-z0-9]+/g, '.')
+                  }
+                  status={`${category} • ${coach.experience_years} Yrs Exp`}
+                  statusColor={dotColor}
+                  contactText="Dossier"
+                  holo={0.65}
+                  glare={0.45}
+                  tiltStrength={10}
+                  parallax={8}
+                  radius={20}
+                  theme={theme === 'light' ? 'light' : 'dark'}
+                  onContactClick={() => navigate(`/trainers/${coach.trainer_id}`)}
+                  topSlot={
+                    <>
+                      <span
+                        className={`rounded-full border px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-widest backdrop-blur ${badgeStyle}`}
+                      >
+                        {category}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleFavouriteTrainer(coach.trainer_id);
+                        }}
+                        aria-label={
+                          isFav
+                            ? `Remove ${coach.trainer_name} from favourites`
+                            : `Save ${coach.trainer_name} to favourites`
+                        }
+                        className={`inline-flex h-9 w-9 items-center justify-center rounded-full border backdrop-blur transition ${
+                          isFav
+                            ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]'
+                            : 'border-white/25 bg-black/70 text-white hover:border-[var(--accent)] hover:text-[var(--accent)]'
+                        }`}
+                      >
+                        <Heart className="h-4 w-4" fill={isFav ? 'currentColor' : 'none'} />
+                      </button>
+                    </>
+                  }
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0E0F0D] via-transparent to-transparent" />
-                <button
-                  type="button"
-                  onClick={() => toggleFavouriteTrainer(coach.trainer_id)}
-                  aria-label={isFav ? 'Remove favourite trainer' : 'Favourite trainer'}
-                  className={`absolute right-4 top-4 inline-flex h-10 w-10 items-center justify-center rounded-full border backdrop-blur ${
-                    isFav
-                      ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]'
-                      : 'border-white/20 bg-[#0E0F0D]/75 text-[#F4F1E8]'
-                  }`}
-                >
-                  <Heart className="h-4 w-4" fill={isFav ? 'currentColor' : 'none'} />
-                </button>
-                <div className="absolute bottom-4 left-4 right-4">
-                  <span className="rounded-full bg-[var(--accent)] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--accent-ink)]">
-                    {coach.experience_years} YRS EXP
-                  </span>
-                </div>
               </div>
-
-              <div className="flex flex-1 flex-col p-6">
-                <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--accent)]">
-                  {coach.specialization}
-                </p>
-                <h2 className="mt-1 font-display text-3xl uppercase tracking-wide text-[var(--ink)]">
-                  {coach.trainer_name}
-                </h2>
-                <p className="mt-2 text-sm text-[var(--ink-muted)]">{coach.bio}</p>
-
-                <div className="mt-4 flex flex-wrap gap-1.5">
-                  {(coach.certifications || []).map((cert) => (
-                    <span
-                      key={cert}
-                      className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-0.5 font-mono text-[10px] uppercase text-[var(--ink-muted)]"
-                    >
-                      {cert}
-                    </span>
-                  ))}
-                </div>
-
-                <div className="mt-auto pt-6">
-                  <Link
-                    to={`/trainers/${coach.trainer_id}`}
-                    className="inline-flex w-full items-center justify-between rounded-full border border-[var(--border-strong)] bg-[var(--bg)] px-5 py-3 font-mono text-xs uppercase tracking-wider text-[var(--ink)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
-                  >
-                    <span>Open Coach Dossier</span>
-                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                  </Link>
-                </div>
-              </div>
-            </article>
-          );
-        })}
+            );
+          })}
         </div>
       )}
     </div>

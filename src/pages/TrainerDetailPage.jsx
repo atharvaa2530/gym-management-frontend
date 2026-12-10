@@ -55,7 +55,7 @@ export default function TrainerDetailPage() {
             <img
               src={coach.photo}
               alt={coach.trainer_name}
-              className="aspect-[4/4.5] w-full object-cover"
+              className="aspect-[4/4.5] w-full object-cover object-[center_20%]"
             />
           </div>
         </div>
