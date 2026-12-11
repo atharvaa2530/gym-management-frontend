@@ -62,7 +62,7 @@ export function ForgeProvider({ children }) {
     seedSnapshot.workoutPlans
   );
   const [dietPlans, setDietPlans, resetDietPlans] = useDomainState(
-    'fh_v3_dietplans',
+    'fh_v4_dietplans',
     seedSnapshot.dietPlans
   );
   const [membersDiets, setMembersDiets, resetMembersDiets] = useDomainState(
