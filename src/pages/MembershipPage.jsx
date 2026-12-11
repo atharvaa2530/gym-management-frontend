@@ -21,7 +21,6 @@ export default function MembershipPage() {
   const { membershipPlans, theme, apiLoading, refreshClubData } = useForgeData();
   const [compareIds, setCompareIds] = useState([1, 2, 3]);
   const [expandedPlanId, setExpandedPlanId] = useState(null);
-  const [carouselEffect, setCarouselEffect] = useState('tilt');
   const [carouselIndex, setCarouselIndex] = useState(0);
 
   const toggleCompare = (planId) => {
@@ -373,28 +372,6 @@ export default function MembershipPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            {/* Carousel Effect Switcher */}
-            <div
-              className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--bg)] p-1"
-              role="group"
-              aria-label="Carousel transition effect"
-            >
-              {['tilt', 'scale', 'cube', 'slide'].map((eff) => (
-                <button
-                  key={eff}
-                  type="button"
-                  onClick={() => setCarouselEffect(eff)}
-                  className={`rounded-full px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider transition ${
-                    carouselEffect === eff
-                      ? 'bg-[var(--accent)] font-bold text-[var(--accent-ink)]'
-                      : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
-                  }`}
-                >
-                  {eff}
-                </button>
-              ))}
-            </div>
-
             {/* Active Compared Plan Chips (Toggle any plan in/out, up to 3) */}
             <div className="flex flex-wrap gap-2">
               {membershipPlans.map((p) => {
@@ -442,7 +419,7 @@ export default function MembershipPage() {
                 gap={16}
                 radius={22}
                 frame
-                effect={carouselEffect}
+                effect="cube"
                 indicator="bars"
                 arrows
                 loop={comparedPlans.length > 1}
