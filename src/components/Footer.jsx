@@ -10,6 +10,7 @@ export default function Footer() {
     pathname === ROUTES.MEMBER_DASHBOARD || pathname === ROUTES.AUTH;
   const isStaffPortal = pathname === ROUTES.ADMIN_DASHBOARD;
   const isJoinPage = pathname === ROUTES.JOIN;
+  const isProgramsPage = pathname === ROUTES.PROGRAMS;
   const hidePathBanner =
     isMembershipPage ||
     isFacilitiesPage ||
@@ -23,6 +24,7 @@ export default function Footer() {
     isMemberPortal ||
     isStaffPortal ||
     isJoinPage ||
+    isProgramsPage ||
     pathname.startsWith(ROUTES.TRAINERS);
 
   return (
