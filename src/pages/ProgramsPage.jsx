@@ -20,13 +20,6 @@ import { LoadingState } from '../components/StateFeedback';
 import { useForgeData } from '../context/ForgeContext';
 import { ROUTES } from '../utils/routes';
 
-const LENS_PRESETS = [
-  { id: 'liquid', label: 'Liquid' },
-  { id: 'ribbon', label: 'Ribbon' },
-  { id: 'vortex', label: 'Vortex' },
-  { id: 'arch', label: 'Arch' },
-];
-
 export default function ProgramsPage() {
   const {
     workoutPlans,
@@ -44,7 +37,6 @@ export default function ProgramsPage() {
   const [query, setQuery] = useState('');
   const [expandedId, setExpandedId] = useState(null);
   const [activeDietIdx, setActiveDietIdx] = useState(0);
-  const [lensPreset, setLensPreset] = useState('liquid');
   const [selectedDietRecipe, setSelectedDietRecipe] = useState(null);
 
   const goals = ['All', 'Strength', 'Hypertrophy', 'Fat Loss', 'Conditioning', 'Mobility'];
@@ -352,29 +344,16 @@ export default function ProgramsPage() {
                       PERFORMANCE FUEL // INTERACTIVE FLEX CAROUSEL
                     </p>
                   </div>
-                  <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-[var(--border-strong)] bg-[var(--bg)] p-1">
-                    {LENS_PRESETS.map((preset) => (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        onClick={() => setLensPreset(preset.id)}
-                        className={`rounded-full px-3 py-1 font-mono text-[10px] uppercase tracking-wider transition-colors ${
-                          lensPreset === preset.id
-                            ? 'bg-[var(--accent)] font-bold text-[var(--accent-ink)]'
-                            : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
-                        }`}
-                      >
-                        {preset.label}
-                      </button>
-                    ))}
-                  </div>
+                  <span className="rounded-full bg-[var(--accent)] px-3.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--accent-ink)]">
+                    Arch
+                  </span>
                 </div>
 
                 <div className="relative mt-4 h-[340px] w-full sm:h-[420px] lg:h-[450px]">
                   <FlexCarousel
-                    key={`${goalFilter}-${query}-${lensPreset}`}
+                    key={`${goalFilter}-${query}-arch`}
                     items={dietCarouselItems}
-                    preset={lensPreset}
+                    preset="arch"
                     intro="rise"
                     cardHeight={0.58}
                     gap={18}
