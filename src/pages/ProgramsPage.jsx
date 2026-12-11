@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   ArrowUpRight,
-  Calculator,
   ChefHat,
   ChevronDown,
   ChevronUp,
@@ -49,23 +48,6 @@ export default function ProgramsPage() {
   const [activeDietIdx, setActiveDietIdx] = useState(0);
   const [lensPreset, setLensPreset] = useState('liquid');
   const [selectedDietRecipe, setSelectedDietRecipe] = useState(null);
-
-  // Visitor BMI & Calorie Calculator state
-  const [weightKg, setWeightKg] = useState(74);
-  const [heightCm, setHeightCm] = useState(176);
-  const [age, setAge] = useState(26);
-  const [activityMult, setActivityMult] = useState(1.55);
-
-  const bmi = useMemo(() => {
-    const h = Number(heightCm) / 100;
-    if (!h) return 0;
-    return (Number(weightKg) / (h * h)).toFixed(1);
-  }, [weightKg, heightCm]);
-
-  const dailyCalories = useMemo(() => {
-    const bmr = 10 * Number(weightKg) + 6.25 * Number(heightCm) - 5 * Number(age) + 5;
-    return Math.round(bmr * Number(activityMult));
-  }, [weightKg, heightCm, age, activityMult]);
 
   const goals = ['All', 'Strength', 'Hypertrophy', 'Fat Loss', 'Conditioning', 'Mobility'];
   const levels = ['All', 'Beginner', 'Intermediate', 'Advanced'];
@@ -658,102 +640,6 @@ export default function ProgramsPage() {
           </section>
         </div>
       )}
-
-      {/* Visitor Feature: BMI & Daily Calorie Calculator */}
-      <section className="mt-16 rounded-[2rem] border border-[var(--border-strong)] bg-[var(--surface)] p-6 sm:p-10">
-        <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
-          <div className="lg:col-span-5">
-            <span className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.2em] text-[var(--accent)]">
-              <Calculator className="h-4 w-4" aria-hidden="true" />
-              <span>Visitor Tool // Macro Baseline</span>
-            </span>
-            <h2 className="mt-3 font-display text-4xl uppercase tracking-wide">
-              BMI &amp; CALORIE CALCULATOR
-            </h2>
-            <p className="mt-2 text-sm text-[var(--ink-muted)]">
-              Estimate your Body Mass Index and daily maintenance calories, then match to a
-              Forge House diet plan above.
-            </p>
-
-            <div className="mt-6 grid grid-cols-2 gap-4">
-              <div className="rounded-2xl border border-[var(--border-strong)] bg-[var(--bg)] p-4">
-                <p className="font-mono text-[10px] uppercase text-[var(--ink-muted)]">Your BMI</p>
-                <p className="mt-1 font-display text-4xl text-[var(--ink)]">{bmi}</p>
-              </div>
-              <div className="rounded-2xl border border-[var(--accent)]/60 bg-[var(--bg)] p-4">
-                <p className="font-mono text-[10px] uppercase text-[var(--accent)]">
-                  Maintenance Est.
-                </p>
-                <p className="mt-1 font-display text-4xl text-[var(--accent)]">
-                  {dailyCalories}
-                </p>
-                <p className="font-mono text-[10px] text-[var(--ink-muted)]">kcal / day</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
-            <label className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4">
-              <span className="font-mono text-xs uppercase text-[var(--ink-muted)]">
-                Weight (kg): <strong className="text-[var(--ink)]">{weightKg} kg</strong>
-              </span>
-              <input
-                type="range"
-                min="42"
-                max="140"
-                value={weightKg}
-                onChange={(e) => setWeightKg(Number(e.target.value))}
-                className="mt-3 w-full accent-[#D4FF3F]"
-              />
-            </label>
-
-            <label className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4">
-              <span className="font-mono text-xs uppercase text-[var(--ink-muted)]">
-                Height (cm): <strong className="text-[var(--ink)]">{heightCm} cm</strong>
-              </span>
-              <input
-                type="range"
-                min="145"
-                max="210"
-                value={heightCm}
-                onChange={(e) => setHeightCm(Number(e.target.value))}
-                className="mt-3 w-full accent-[#D4FF3F]"
-              />
-            </label>
-
-            <label className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4">
-              <span className="font-mono text-xs uppercase text-[var(--ink-muted)]">
-                Age (years): <strong className="text-[var(--ink)]">{age}</strong>
-              </span>
-              <input
-                type="range"
-                min="16"
-                max="70"
-                value={age}
-                onChange={(e) => setAge(Number(e.target.value))}
-                className="mt-3 w-full accent-[#D4FF3F]"
-              />
-            </label>
-
-            <label className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4">
-              <span className="block font-mono text-xs uppercase text-[var(--ink-muted)]">
-                Training Frequency
-              </span>
-              <select
-                value={activityMult}
-                onChange={(e) => setActivityMult(Number(e.target.value))}
-                className="mt-2 w-full rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--ink)]"
-              >
-                <option value={1.2}>Sedentary (Desk / Light)</option>
-                <option value={1.375}>Light (1–2 workouts/wk)</option>
-                <option value={1.55}>Moderate (3–4 workouts/wk)</option>
-                <option value={1.725}>Hard (5–6 workouts/wk)</option>
-                <option value={1.9}>Athlete (2x daily / labor)</option>
-              </select>
-            </label>
-          </div>
-        </div>
-      </section>
 
       {selectedDietRecipe && (
         <div
