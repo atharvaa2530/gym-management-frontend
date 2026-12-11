@@ -26,6 +26,7 @@ const RunnerTrackCurve = forwardRef(function RunnerTrackCurve(
 ) {
   const pathRef = useRef(null);
   const trailRef = useRef(null);
+  const trailGlowRef = useRef(null);
   const runnerGroupRef = useRef(null);
   const bounceGroupRef = useRef(null);
   const torsoGroupRef = useRef(null);
@@ -49,11 +50,15 @@ const RunnerTrackCurve = forwardRef(function RunnerTrackCurve(
   const stationLabelRefs = useRef([]);
 
   const lenRef = useRef(520);
+  const lutRef = useRef(null);
+  const targetProgressRef = useRef(0);
   const progressRef = useRef(0);
   const phaseRef = useRef(0.55);
   const dirRef = useRef(1);
   const runBlendRef = useRef(0);
   const lastMoveTimeRef = useRef(0);
+  const lastNodeRef = useRef(-1);
+  const lastPassedMaskRef = useRef(-1);
   const activeIdxRef = useRef(activeIndex);
 
   activeIdxRef.current = activeIndex;
@@ -126,62 +131,90 @@ const RunnerTrackCurve = forwardRef(function RunnerTrackCurve(
     }
   }, []);
 
-  const applyTrackVisuals = useCallback((rawProgress) => {
-    const p = clamp(rawProgress, 0, 1);
-    const len = lenRef.current;
-    const pathEl = pathRef.current;
-
-    if (trailRef.current) {
-      trailRef.current.style.strokeDasharray = `${len}`;
-      trailRef.current.style.strokeDashoffset = `${(len * (1 - p)).toFixed(2)}`;
+  const samplePathPoint = useCallback((p) => {
+    const lut = lutRef.current;
+    if (!lut || lut.length < 2) {
+      return { x: 28 + p * 464, y: 92 - p * 44, angle: 0 };
     }
+    const maxIdx = lut.length - 1;
+    const fIdx = clamp(p, 0, 1) * maxIdx;
+    const i0 = Math.floor(fIdx);
+    const i1 = Math.min(maxIdx, i0 + 1);
+    const t = fIdx - i0;
+    const a = lut[i0];
+    const b = lut[i1];
+    return {
+      x: a.x + (b.x - a.x) * t,
+      y: a.y + (b.y - a.y) * t,
+      angle: a.angle + (b.angle - a.angle) * t,
+    };
+  }, []);
 
-    if (pathEl && typeof pathEl.getPointAtLength === 'function' && len > 0) {
-      const dist = p * len;
-      const pt = pathEl.getPointAtLength(dist);
-      const ahead = pathEl.getPointAtLength(Math.min(len, dist + 3));
-      const behind = pathEl.getPointAtLength(Math.max(0, dist - 3));
-      const rawAngle =
-        (Math.atan2(ahead.y - behind.y, ahead.x - behind.x) * 180) / Math.PI;
-      const clampedAngle = clamp(rawAngle * 0.4, -18, 18);
+  const applyTrackVisuals = useCallback(
+    (rawProgress) => {
+      const p = clamp(rawProgress, 0, 1);
+      const len = lenRef.current;
+      const offsetStr = `${(len * (1 - p)).toFixed(2)}`;
 
+      if (trailRef.current) {
+        trailRef.current.style.strokeDashoffset = offsetStr;
+      }
+      if (trailGlowRef.current) {
+        trailGlowRef.current.style.strokeDashoffset = offsetStr;
+      }
+
+      const pt = samplePathPoint(p);
       runnerGroupRef.current?.setAttribute(
         'transform',
-        `translate(${pt.x.toFixed(2)}, ${pt.y.toFixed(2)}) rotate(${clampedAngle.toFixed(2)}) scale(${dirRef.current}, 1)`
+        `translate(${pt.x.toFixed(2)}, ${pt.y.toFixed(2)}) rotate(${pt.angle.toFixed(2)}) scale(${dirRef.current}, 1)`
       );
-    }
 
-    const currentNode = clamp(Math.round(p * (STAGE_TS.length - 1)), 0, STAGE_TS.length - 1);
-    for (let i = 0; i < STAGE_TS.length; i++) {
-      const threshold = STAGE_TS[i];
-      const isPassed = p >= threshold - 0.015;
-      const isCurrent = i === currentNode;
-
-      const dot = stationDotRefs.current[i];
-      if (dot) {
-        dot.setAttribute('r', isCurrent ? '5.8' : '4.5');
-        dot.setAttribute('fill', isPassed ? '#D4FF3F' : '#141612');
-        dot.setAttribute(
-          'stroke',
-          isPassed ? '#0E0F0D' : 'rgba(244, 241, 232, 0.58)'
-        );
+      const currentNode = clamp(Math.round(p * (STAGE_TS.length - 1)), 0, STAGE_TS.length - 1);
+      let passedMask = 0;
+      for (let i = 0; i < STAGE_TS.length; i++) {
+        if (p >= STAGE_TS[i] - 0.015) passedMask |= 1 << i;
       }
 
-      const ring = stationRingRefs.current[i];
-      if (ring) {
-        ring.setAttribute('opacity', isCurrent ? '1' : '0');
-      }
+      if (currentNode !== lastNodeRef.current || passedMask !== lastPassedMaskRef.current) {
+        lastNodeRef.current = currentNode;
+        lastPassedMaskRef.current = passedMask;
 
-      const label = stationLabelRefs.current[i];
-      if (label) {
-        label.setAttribute(
-          'fill',
-          isCurrent ? '#D4FF3F' : isPassed ? 'rgba(212, 255, 63, 0.72)' : 'rgba(244, 241, 232, 0.58)'
-        );
-        label.setAttribute('font-weight', isCurrent ? '700' : '400');
+        for (let i = 0; i < STAGE_TS.length; i++) {
+          const isPassed = (passedMask & (1 << i)) !== 0;
+          const isCurrent = i === currentNode;
+
+          const dot = stationDotRefs.current[i];
+          if (dot) {
+            dot.setAttribute('r', isCurrent ? '5.8' : '4.5');
+            dot.setAttribute('fill', isPassed ? '#D4FF3F' : '#141612');
+            dot.setAttribute(
+              'stroke',
+              isPassed ? '#0E0F0D' : 'rgba(244, 241, 232, 0.58)'
+            );
+          }
+
+          const ring = stationRingRefs.current[i];
+          if (ring) {
+            ring.setAttribute('opacity', isCurrent ? '1' : '0');
+          }
+
+          const label = stationLabelRefs.current[i];
+          if (label) {
+            label.setAttribute(
+              'fill',
+              isCurrent
+                ? '#D4FF3F'
+                : isPassed
+                  ? 'rgba(212, 255, 63, 0.72)'
+                  : 'rgba(244, 241, 232, 0.58)'
+            );
+            label.setAttribute('font-weight', isCurrent ? '700' : '400');
+          }
+        }
       }
-    }
-  }, []);
+    },
+    [samplePathPoint]
+  );
 
   useLayoutEffect(() => {
     const pathEl = pathRef.current;
@@ -191,6 +224,30 @@ const RunnerTrackCurve = forwardRef(function RunnerTrackCurve(
     if (!len) return;
     lenRef.current = len;
 
+    const samples = 200;
+    const lut = new Array(samples + 1);
+    for (let i = 0; i <= samples; i++) {
+      const dist = (i / samples) * len;
+      const pt = pathEl.getPointAtLength(dist);
+      const ahead = pathEl.getPointAtLength(Math.min(len, dist + 3));
+      const behind = pathEl.getPointAtLength(Math.max(0, dist - 3));
+      const rawAngle =
+        (Math.atan2(ahead.y - behind.y, ahead.x - behind.x) * 180) / Math.PI;
+      lut[i] = {
+        x: pt.x,
+        y: pt.y,
+        angle: clamp(rawAngle * 0.4, -18, 18),
+      };
+    }
+    lutRef.current = lut;
+
+    if (trailRef.current) {
+      trailRef.current.style.strokeDasharray = `${len}`;
+    }
+    if (trailGlowRef.current) {
+      trailGlowRef.current.style.strokeDasharray = `${len}`;
+    }
+
     STAGE_TS.forEach((t, idx) => {
       const pt = pathEl.getPointAtLength(t * len);
       stationGroupRefs.current[idx]?.setAttribute(
@@ -199,33 +256,63 @@ const RunnerTrackCurve = forwardRef(function RunnerTrackCurve(
       );
     });
 
+    lastNodeRef.current = -1;
     applyTrackVisuals(progressRef.current);
     applyLimbPose(runBlendRef.current);
   }, [applyLimbPose, applyTrackVisuals]);
 
   useEffect(() => {
-    const tick = () => {
-      const elapsedSinceMove = performance.now() - lastMoveTimeRef.current;
-      const targetBlend = elapsedSinceMove < 120 ? 1 : 0;
-      const current = runBlendRef.current;
-      const next = current + (targetBlend - current) * 0.14;
+    const tick = (_time, deltaMs) => {
+      const dt = Math.min(0.05, Math.max(0.001, (deltaMs || 16.67) / 1000));
+      const curP = progressRef.current;
+      const targetP = targetProgressRef.current;
+      const diffP = targetP - curP;
 
-      if (Math.abs(next - current) > 0.002) {
-        runBlendRef.current = next < 0.01 && targetBlend === 0 ? 0 : next;
+      let posDirty = false;
+      if (Math.abs(diffP) > 0.00015) {
+        const alpha = 1 - Math.exp(-18 * dt);
+        const step = diffP * alpha;
+        const nextP = curP + step;
+        progressRef.current = nextP;
+        phaseRef.current += Math.abs(step) * 46;
+        lastMoveTimeRef.current = performance.now();
+        runBlendRef.current = Math.min(1, runBlendRef.current + (1 - runBlendRef.current) * Math.min(1, dt * 16));
+        posDirty = true;
+      } else if (curP !== targetP) {
+        progressRef.current = targetP;
+        posDirty = true;
+      }
+
+      const elapsedSinceMove = performance.now() - lastMoveTimeRef.current;
+      const targetBlend = elapsedSinceMove < 130 ? 1 : 0;
+      const curBlend = runBlendRef.current;
+      const blendAlpha = 1 - Math.exp((targetBlend === 1 ? -14 : -9) * dt);
+      const nextBlend = curBlend + (targetBlend - curBlend) * blendAlpha;
+      const settledBlend = nextBlend < 0.01 && targetBlend === 0 ? 0 : nextBlend;
+      const blendChanged = Math.abs(settledBlend - curBlend) > 0.002;
+
+      if (blendChanged) {
+        runBlendRef.current = settledBlend;
+      }
+
+      if (posDirty) {
+        applyTrackVisuals(progressRef.current);
+      }
+      if (posDirty || blendChanged) {
         applyLimbPose(runBlendRef.current);
       }
     };
 
     gsap.ticker.add(tick);
     return () => gsap.ticker.remove(tick);
-  }, [applyLimbPose]);
+  }, [applyLimbPose, applyTrackVisuals]);
 
   useImperativeHandle(
     ref,
     () => ({
       setProgress(nextProgress, velocity = 0) {
         const clamped = clamp(nextProgress, 0, 1);
-        const delta = clamped - progressRef.current;
+        const delta = clamped - targetProgressRef.current;
 
         if (Math.abs(delta) > 0.00015 || Math.abs(velocity) > 12) {
           if (Math.abs(delta) > 0.0001) {
@@ -233,19 +320,13 @@ const RunnerTrackCurve = forwardRef(function RunnerTrackCurve(
           } else if (Math.abs(velocity) > 12) {
             dirRef.current = velocity >= 0 ? 1 : -1;
           }
-
-          // Advance stride proportional to path movement + scroll velocity
-          phaseRef.current += Math.abs(delta) * 44 + Math.min(0.28, Math.abs(velocity) * 0.00004);
           lastMoveTimeRef.current = performance.now();
-          runBlendRef.current = Math.min(1, runBlendRef.current + 0.32);
         }
 
-        progressRef.current = clamped;
-        applyTrackVisuals(clamped);
-        applyLimbPose(runBlendRef.current);
+        targetProgressRef.current = clamped;
       },
     }),
-    [applyLimbPose, applyTrackVisuals]
+    []
   );
 
   // Sync dot highlights when controlled externally in reduced-motion mode
@@ -283,13 +364,6 @@ const RunnerTrackCurve = forwardRef(function RunnerTrackCurve(
             <stop offset="0%" stopColor="rgba(212, 255, 63, 0.55)" />
             <stop offset="100%" stopColor="rgba(212, 255, 63, 0)" />
           </radialGradient>
-          <filter id="trackNeonGlow" x="-10%" y="-30%" width="120%" height="160%">
-            <feGaussianBlur stdDeviation="2.2" result="blur" />
-            <feMerge>
-              <feMergeNode in="blur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
         </defs>
 
         {/* Base dim track */}
@@ -301,14 +375,22 @@ const RunnerTrackCurve = forwardRef(function RunnerTrackCurve(
           strokeLinecap="round"
         />
 
-        {/* Illuminated neon progress trail */}
+        {/* Soft GPU halo behind progress trail (zero SVG blur filter overhead) */}
+        <path
+          ref={trailGlowRef}
+          d={TRACK_PATH}
+          stroke="rgba(212, 255, 63, 0.28)"
+          strokeWidth="7.5"
+          strokeLinecap="round"
+        />
+
+        {/* Crisp illuminated neon progress trail */}
         <path
           ref={trailRef}
           d={TRACK_PATH}
           stroke="#D4FF3F"
           strokeWidth="3"
           strokeLinecap="round"
-          filter="url(#trackNeonGlow)"
         />
 
         {/* 4 Milestone Points on the Line (0, 1/3, 2/3, 1) */}

@@ -65,6 +65,7 @@ const DepthCarousel = forwardRef(function DepthCarousel(
   const lastFiltersRef = useRef([]);
 
   const posRef = useRef(0);
+  const targetPosRef = useRef(0);
   const focusRef = useRef(0);
   const tweenRef = useRef(null);
   const scaleRef = useRef(1);
@@ -141,7 +142,11 @@ const DepthCarousel = forwardRef(function DepthCarousel(
       el.style.pointerEvents = shown && opacity > 0.05 ? 'auto' : 'none';
 
       const nextFilter =
-        back <= 0.05 ? '' : blurPx > 0 ? `brightness(${brightQ}) blur(${blurPx}px)` : `brightness(${brightQ})`;
+        cfg.blur <= 0 || back <= 0.05
+          ? ''
+          : blurPx > 0
+            ? `brightness(${brightQ}) blur(${blurPx}px)`
+            : `brightness(${brightQ})`;
       if (lastFiltersRef.current[i] !== nextFilter) {
         lastFiltersRef.current[i] = nextFilter;
         el.style.filter = nextFilter;
@@ -208,6 +213,24 @@ const DepthCarousel = forwardRef(function DepthCarousel(
     [tweenTo, notify]
   );
 
+  useEffect(() => {
+    if (!scrollDriven) return undefined;
+    const tick = (_time, deltaMs) => {
+      const dt = Math.min(0.05, Math.max(0.001, (deltaMs || 16.67) / 1000));
+      const diff = targetPosRef.current - posRef.current;
+      if (Math.abs(diff) > 0.0005) {
+        const alpha = 1 - Math.exp(-16 * dt);
+        posRef.current += diff * alpha;
+        layout(posRef.current);
+      } else if (posRef.current !== targetPosRef.current) {
+        posRef.current = targetPosRef.current;
+        layout(posRef.current);
+      }
+    };
+    gsap.ticker.add(tick);
+    return () => gsap.ticker.remove(tick);
+  }, [scrollDriven, layout]);
+
   useImperativeHandle(
     ref,
     () => ({
@@ -216,8 +239,11 @@ const DepthCarousel = forwardRef(function DepthCarousel(
         if (!n) return;
         const clamped = clamp(floatPos, 0, Math.max(0, n - 1));
         tweenRef.current?.kill();
-        posRef.current = clamped;
-        layout(clamped);
+        targetPosRef.current = clamped;
+        if (reducedRef.current) {
+          posRef.current = clamped;
+          layout(clamped);
+        }
 
         const rounded = clamp(Math.round(clamped), 0, n - 1);
         if (rounded !== focusRef.current) {

@@ -163,7 +163,7 @@ export default function HomePage() {
             <GymAtmosphereCanvas />
 
             <div
-              className="absolute inset-0 transition-[background] duration-500"
+              className="absolute inset-0"
               style={{
                 background: `radial-gradient(circle at 72% 32%, ${activeZone.glowColor}, transparent 52%), linear-gradient(180deg, rgba(14,15,13,0.58) 0%, rgba(14,15,13,0.84) 72%, var(--bg) 100%)`,
               }}
@@ -287,7 +287,7 @@ export default function HomePage() {
                     tiltDirection="right"
                     visibleCards={3}
                     falloff={0.22}
-                    blur={1.5}
+                    blur={0}
                     showControls={false}
                     showIndicators={false}
                     onRequestIndex={scrollToIndex}
