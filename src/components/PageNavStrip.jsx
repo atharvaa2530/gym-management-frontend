@@ -30,7 +30,8 @@ export default function PageNavStrip() {
     pathname === ROUTES.MEMBER_DASHBOARD ||
     pathname === ROUTES.AUTH ||
     pathname === ROUTES.ADMIN_DASHBOARD ||
-    pathname === ROUTES.MEMBERSHIP;
+    pathname === ROUTES.MEMBERSHIP ||
+    pathname === ROUTES.SCHEDULE;
 
   const currentIdx = WING_ORDER.findIndex((item) =>
     item.end ? pathname === item.to : pathname.startsWith(item.to)
