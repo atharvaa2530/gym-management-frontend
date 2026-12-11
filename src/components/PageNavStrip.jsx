@@ -31,7 +31,8 @@ export default function PageNavStrip() {
     pathname === ROUTES.AUTH ||
     pathname === ROUTES.ADMIN_DASHBOARD ||
     pathname === ROUTES.MEMBERSHIP ||
-    pathname === ROUTES.SCHEDULE;
+    pathname === ROUTES.SCHEDULE ||
+    pathname.startsWith(ROUTES.EVENTS);
 
   const currentIdx = WING_ORDER.findIndex((item) =>
     item.end ? pathname === item.to : pathname.startsWith(item.to)

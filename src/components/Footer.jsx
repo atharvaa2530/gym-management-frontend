@@ -28,6 +28,7 @@ export default function Footer() {
     isJoinPage ||
     isProgramsPage ||
     isSchedulePage ||
+    pathname.startsWith(ROUTES.EVENTS) ||
     pathname.startsWith(ROUTES.TRAINERS);
 
   return (
