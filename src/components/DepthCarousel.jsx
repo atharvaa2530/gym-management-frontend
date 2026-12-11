@@ -259,10 +259,10 @@ const DepthCarousel = forwardRef(function DepthCarousel(
     const ro = new ResizeObserver((entries) => {
       const { width: w, height: h } = entries[0].contentRect;
       const cfg = cfgRef.current;
-      const neededW = cfg.cardWidth + Math.abs(cfg.spread) * 1.1 + 12;
+      const neededW = cfg.cardWidth + Math.abs(cfg.spread) * 0.35;
       const scaleW = w / neededW;
-      const scaleH = h > 0 ? h / (cfg.cardHeight + 12) : 1;
-      scaleRef.current = clamp(Math.min(scaleW, scaleH), 0.45, 1.45);
+      const scaleH = h > 0 ? h / (cfg.cardHeight + 6) : 1;
+      scaleRef.current = clamp(Math.min(scaleW, scaleH), 0.45, 1.85);
       layout(posRef.current);
     });
     ro.observe(root);

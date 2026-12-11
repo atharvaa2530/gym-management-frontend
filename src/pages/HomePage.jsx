@@ -178,8 +178,8 @@ export default function HomePage() {
             FORGE HOUSE
           </div>
 
-          <div className="relative mx-auto grid w-full max-w-[1640px] items-center gap-6 px-6 sm:px-10 min-[900px]:grid-cols-12 min-[900px]:gap-6 lg:px-14 xl:gap-8 xl:px-16">
-            <div className="min-[900px]:col-span-5 min-[900px]:pl-3 lg:pl-6 xl:pl-8">
+          <div className="relative mx-auto grid w-full max-w-[1800px] items-center gap-6 px-5 sm:px-8 min-[900px]:grid-cols-[minmax(0,42%)_minmax(0,58%)] min-[900px]:gap-4 lg:px-8 min-[1440px]:grid-cols-[minmax(0,37%)_minmax(0,63%)] min-[1440px]:gap-5">
+            <div className="min-[900px]:pl-1 lg:pl-3">
               <div className="inline-flex min-h-[34px] items-center gap-2.5 rounded-full border border-[#F4F1E8]/25 bg-[#0E0F0D]/85 px-4 py-1.5 backdrop-blur-md">
                 <span className="h-2 w-2 animate-ping rounded-full bg-[var(--accent)]" />
                 <AnimatePresence mode="wait">
@@ -259,9 +259,9 @@ export default function HomePage() {
               </div>
             </div>
 
-            <div className="min-[900px]:col-span-7">
+            <div>
               {reducedMotion ? (
-                <div className="mx-auto w-full max-w-[600px]">
+                <div className="mx-auto w-full max-w-[780px]">
                   <ZoneDepthCard
                     zone={activeZone}
                     index={activeIndex}
@@ -273,7 +273,7 @@ export default function HomePage() {
                   />
                 </div>
               ) : (
-                <div className="relative h-[360px] w-full sm:h-[420px] min-[900px]:h-[calc(100svh-5rem)]">
+                <div className="relative h-[430px] w-full sm:h-[510px] min-[900px]:h-[calc(100svh-4.25rem)]">
                   <DepthCarousel
                     ref={carouselRef}
                     items={HERO_ZONES}
