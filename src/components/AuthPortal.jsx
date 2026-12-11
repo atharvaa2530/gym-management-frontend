@@ -275,7 +275,11 @@ export default function AuthPortal({
     <div className={compact ? '' : 'mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8'}>
       <div className="grid overflow-hidden rounded-[2rem] border border-[var(--border-strong)] bg-[var(--surface)] shadow-2xl lg:grid-cols-12">
         {/* Left Role Showcase Panel */}
-        <div className="relative flex flex-col justify-between overflow-hidden bg-[#0E0F0D] p-7 sm:p-10 lg:col-span-5">
+        <div
+          className={`relative flex flex-col overflow-hidden bg-[#0E0F0D] p-7 sm:p-10 lg:col-span-5 ${
+            role === 'member' ? 'justify-center' : 'justify-between'
+          }`}
+        >
           <motion.img
             key={roleInfo.photo}
             initial={{ opacity: 0.35, scale: 1.05 }}
@@ -303,24 +307,26 @@ export default function AuthPortal({
             </h1>
           </div>
 
-          <div className="relative mt-8 space-y-4">
-            <ul className="space-y-2.5 text-sm text-[#F4F1E8]/85">
-              {roleInfo.perks.map((perk) => (
-                <li key={perk} className="flex items-start gap-2.5">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" />
-                  <span>{perk}</span>
-                </li>
-              ))}
-            </ul>
+          {role !== 'member' && (
+            <div className="relative mt-8 space-y-4">
+              <ul className="space-y-2.5 text-sm text-[#F4F1E8]/85">
+                {roleInfo.perks.map((perk) => (
+                  <li key={perk} className="flex items-start gap-2.5">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" />
+                    <span>{perk}</span>
+                  </li>
+                ))}
+              </ul>
 
-            <div className="flex items-start gap-2.5 rounded-2xl border border-[#F4F1E8]/15 bg-[#0E0F0D]/85 p-3.5 text-xs text-[#B7B3A6]">
-              <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" />
-              <span>
-                Frontend demo authentication: accounts persist locally in your browser with
-                zero real passwords or bank credentials stored.
-              </span>
+              <div className="flex items-start gap-2.5 rounded-2xl border border-[#F4F1E8]/15 bg-[#0E0F0D]/85 p-3.5 text-xs text-[#B7B3A6]">
+                <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" />
+                <span>
+                  Frontend demo authentication: accounts persist locally in your browser with
+                  zero real passwords or bank credentials stored.
+                </span>
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
         {/* Right Interactive Auth Card */}
