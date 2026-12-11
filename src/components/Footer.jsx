@@ -11,12 +11,14 @@ export default function Footer() {
   const isStaffPortal = pathname === ROUTES.ADMIN_DASHBOARD;
   const isJoinPage = pathname === ROUTES.JOIN;
   const isProgramsPage = pathname === ROUTES.PROGRAMS;
+  const isSchedulePage = pathname === ROUTES.SCHEDULE;
   const hidePathBanner =
     isMembershipPage ||
     isFacilitiesPage ||
     isMemberPortal ||
     isStaffPortal ||
     isJoinPage ||
+    isSchedulePage ||
     pathname.startsWith(ROUTES.TRAINERS);
   const hideWordmark =
     isMembershipPage ||
@@ -25,6 +27,7 @@ export default function Footer() {
     isStaffPortal ||
     isJoinPage ||
     isProgramsPage ||
+    isSchedulePage ||
     pathname.startsWith(ROUTES.TRAINERS);
 
   return (
