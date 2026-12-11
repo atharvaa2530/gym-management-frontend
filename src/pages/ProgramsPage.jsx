@@ -351,9 +351,6 @@ export default function ProgramsPage() {
                     <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--accent)]">
                       PERFORMANCE FUEL // INTERACTIVE FLEX CAROUSEL
                     </p>
-                    <p className="mt-1 text-xs text-[var(--ink-muted)]">
-                      Drag, scroll, or use arrow keys. Click the centered meal to inspect its full recipe.
-                    </p>
                   </div>
                   <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-[var(--border-strong)] bg-[var(--bg)] p-1">
                     {LENS_PRESETS.map((preset) => (
