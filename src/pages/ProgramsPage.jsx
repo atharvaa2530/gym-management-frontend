@@ -16,7 +16,6 @@ import {
   Utensils,
   X,
 } from 'lucide-react';
-import BarbellPlateLoader from '../components/BarbellPlateLoader';
 import FlexCarousel from '../components/FlexCarousel';
 import { LoadingState } from '../components/StateFeedback';
 import { useForgeData } from '../context/ForgeContext';
@@ -755,8 +754,6 @@ export default function ProgramsPage() {
           </div>
         </div>
       </section>
-
-      <BarbellPlateLoader />
 
       {selectedDietRecipe && (
         <div
