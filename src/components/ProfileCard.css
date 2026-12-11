@@ -25,6 +25,71 @@
   height: 100%;
 }
 
+.profile-card--ring {
+  max-width: none;
+  width: 100%;
+  height: 100%;
+}
+
+.profile-card--ring .profile-card__body {
+  height: 100%;
+  padding: 7px;
+  gap: 7px;
+  border-radius: calc(var(--pc-radius) + 6px);
+}
+
+.profile-card--ring .profile-card__tile {
+  aspect-ratio: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.profile-card--ring .profile-card__top {
+  top: 9px;
+  left: 9px;
+  right: 9px;
+}
+
+.profile-card--ring .profile-card__info {
+  left: 11px;
+  right: 11px;
+  bottom: 9px;
+}
+
+.profile-card--ring .profile-card__name {
+  font-size: 1.25rem;
+}
+
+.profile-card--ring .profile-card__title {
+  margin-top: 2px;
+  font-size: 9.5px;
+}
+
+.profile-card--ring .profile-card__footer {
+  gap: 7px;
+  padding: 2px 5px 4px;
+}
+
+.profile-card--ring .profile-card__avatar {
+  width: 28px;
+  height: 28px;
+}
+
+.profile-card--ring .profile-card__handle {
+  font-size: 10.5px;
+}
+
+.profile-card--ring .profile-card__status {
+  font-size: 10px;
+  gap: 4px;
+}
+
+.profile-card--ring .profile-card__contact {
+  height: 27px;
+  padding: 0 9px;
+  font-size: 9.5px;
+}
+
 .profile-card__body {
   position: relative;
   display: flex;

@@ -138,6 +138,7 @@ const CircularCarousel = ({
   innerShade = 0.6,
   cornerRadius = 14,
   captions = false,
+  renderCard,
   onChange,
   onItemClick,
   className = '',
@@ -167,8 +168,10 @@ const CircularCarousel = ({
     return Math.max(chord + (arc - chord) * curveValue, along * 0.6);
   }, [count, along, gap, curveValue, layout.spread]);
 
+  const hasCustomCard = Boolean(renderCard);
+
   const tiles = useMemo(() => {
-    const total = curveValue > 0.001 ? TILES : 1;
+    const total = hasCustomCard ? 1 : curveValue > 0.001 ? TILES : 1;
     const length = along / total;
     const bend = curveValue > 0.001 ? radius / curveValue : 0;
     return Array.from({ length: total }, (_, index) => {
@@ -186,7 +189,7 @@ const CircularCarousel = ({
           : `translate3d(${shift}px, 0px, ${depth}px) rotateY(${turn}deg)`;
       return { index, total, start, end, size: end - start, move };
     });
-  }, [along, axis, curveValue, layout.inward, radius]);
+  }, [along, axis, curveValue, hasCustomCard, layout.inward, radius]);
 
   const rootRef = useRef(null);
   const stageRef = useRef(null);
@@ -827,31 +830,42 @@ const CircularCarousel = ({
         aria-hidden="true"
       >
         <div
-          className="circular-carousel__frame"
-          style={{ height: axis === 'x' ? size : cardH, borderRadius: frameRadius }}
+          className={`circular-carousel__frame${renderCard && !back ? ' circular-carousel__frame--custom' : ''}`}
+          style={{
+            height: axis === 'x' ? size : cardH,
+            borderRadius: renderCard && !back ? `${Math.max(0, cornerRadius)}px` : frameRadius,
+          }}
         >
-          <img
-            className="circular-carousel__photo"
-            src={item.src}
-            alt=""
-            draggable={false}
-            decoding="async"
-            style={photoStyle}
-          />
-          {gone && (
-            <img
-              key={`leaving-${leaving.id}`}
-              className="circular-carousel__photo circular-carousel__photo--leaving"
-              src={gone.src}
-              alt=""
-              draggable={false}
-              decoding="async"
-              style={{
-                ...photoStyle,
-                animationDelay: `${Math.round(leaving.delays[index])}ms`,
-              }}
-            />
-          )}
+          {renderCard && !back ? (
+            <div className="circular-carousel__custom">
+              {renderCard(item, index, index === active)}
+            </div>
+          ) : !renderCard ? (
+            <>
+              <img
+                className="circular-carousel__photo"
+                src={item.src}
+                alt=""
+                draggable={false}
+                decoding="async"
+                style={photoStyle}
+              />
+              {gone && (
+                <img
+                  key={`leaving-${leaving.id}`}
+                  className="circular-carousel__photo circular-carousel__photo--leaving"
+                  src={gone.src}
+                  alt=""
+                  draggable={false}
+                  decoding="async"
+                  style={{
+                    ...photoStyle,
+                    animationDelay: `${Math.round(leaving.delays[index])}ms`,
+                  }}
+                />
+              )}
+            </>
+          ) : null}
           {back && <div className="circular-carousel__inner" />}
           <div className="circular-carousel__shade" />
         </div>

@@ -68,11 +68,88 @@ export default function TrainersPage() {
         alt: coach.trainer_name,
         title: coach.trainer_name,
         subtitle: `${inferCategory(coach)} // ${coach.specialization}`,
+        coach,
       })),
     [ringSource]
   );
 
   const ringFadeColor = theme === 'light' ? '#e8e3d5' : '#161814';
+
+  const renderCoachProfileCard = (coach, variant = 'grid') => {
+    const category = inferCategory(coach);
+    const isFav = favourites.trainers.includes(coach.trainer_id);
+    const isRing = variant === 'ring';
+    const dotColor =
+      category === 'Dietitian'
+        ? '#38bdf8'
+        : category === 'Yoga'
+          ? '#c084fc'
+          : '#d4ff3f';
+
+    const badgeStyle =
+      category === 'Dietitian'
+        ? 'border-sky-400/50 bg-black/75 text-sky-300'
+        : category === 'Yoga'
+          ? 'border-purple-400/50 bg-black/75 text-purple-300'
+          : 'border-[var(--accent)]/60 bg-black/75 text-[var(--accent)]';
+
+    return (
+      <ProfileCard
+        avatarUrl={coach.photo}
+        miniAvatarUrl={coach.photo}
+        name={coach.trainer_name}
+        title={coach.specialization}
+        handle={
+          coach.handle ||
+          coach.trainer_name.toLowerCase().replace(/[^a-z0-9]+/g, '.')
+        }
+        status={`${category} • ${coach.experience_years} Yrs Exp`}
+        statusColor={dotColor}
+        contactText="Dossier"
+        holo={0.28}
+        glare={0.22}
+        tiltStrength={isRing ? 8 : 9}
+        parallax={isRing ? 6 : 8}
+        radius={isRing ? 14 : 20}
+        intro={!isRing}
+        theme={theme === 'light' ? 'light' : 'dark'}
+        className={isRing ? 'profile-card--ring' : ''}
+        onContactClick={() => navigate(`/trainers/${coach.trainer_id}`)}
+        topSlot={
+          <>
+            <span
+              className={`rounded-full border font-mono font-bold uppercase tracking-widest backdrop-blur ${
+                isRing ? 'px-2 py-0.5 text-[8.5px]' : 'px-3 py-1 text-[10px]'
+              } ${badgeStyle}`}
+            >
+              {category}
+            </span>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                toggleFavouriteTrainer(coach.trainer_id);
+              }}
+              aria-label={
+                isFav
+                  ? `Remove ${coach.trainer_name} from favourites`
+                  : `Save ${coach.trainer_name} to favourites`
+              }
+              className={`inline-flex items-center justify-center rounded-full border backdrop-blur transition ${
+                isRing ? 'h-7 w-7' : 'h-9 w-9'
+              } ${
+                isFav
+                  ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]'
+                  : 'border-white/25 bg-black/70 text-white hover:border-[var(--accent)] hover:text-[var(--accent)]'
+              }`}
+            >
+              <Heart className={isRing ? 'h-3.5 w-3.5' : 'h-4 w-4'} fill={isFav ? 'currentColor' : 'none'} />
+            </button>
+          </>
+        }
+      />
+    );
+  };
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
@@ -126,17 +203,19 @@ export default function TrainersPage() {
             </div>
           </div>
 
-          <div className="relative mt-2 h-[310px] w-full sm:h-[380px] lg:h-[430px]">
+          <div className="relative mt-2 h-[380px] w-full sm:h-[450px] lg:h-[500px]">
             <CircularCarousel
               items={ringItems}
               preset={ringPreset}
               intro="rise"
-              cardWidth={195}
-              aspectRatio={0.82}
-              gap={22}
+              cardWidth={240}
+              aspectRatio={0.72}
+              gap={26}
+              cornerRadius={20}
               speed={11}
               fadeColor={ringFadeColor}
               captions
+              renderCard={(item) => (item?.coach ? renderCoachProfileCard(item.coach, 'ring') : null)}
               onItemClick={(item) => {
                 if (item?.id) navigate(`/trainers/${item.id}`);
               }}
@@ -205,76 +284,11 @@ export default function TrainersPage() {
         </div>
       ) : (
         <div className="mt-8 grid justify-items-center gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((coach) => {
-            const category = inferCategory(coach);
-            const isFav = favourites.trainers.includes(coach.trainer_id);
-            const dotColor =
-              category === 'Dietitian'
-                ? '#38bdf8'
-                : category === 'Yoga'
-                  ? '#c084fc'
-                  : '#d4ff3f';
-
-            const badgeStyle =
-              category === 'Dietitian'
-                ? 'border-sky-400/50 bg-black/75 text-sky-300'
-                : category === 'Yoga'
-                  ? 'border-purple-400/50 bg-black/75 text-purple-300'
-                  : 'border-[var(--accent)]/60 bg-black/75 text-[var(--accent)]';
-
-            return (
-              <div key={coach.trainer_id} className="flex w-full justify-center">
-                <ProfileCard
-                  avatarUrl={coach.photo}
-                  miniAvatarUrl={coach.photo}
-                  name={coach.trainer_name}
-                  title={coach.specialization}
-                  handle={
-                    coach.handle ||
-                    coach.trainer_name.toLowerCase().replace(/[^a-z0-9]+/g, '.')
-                  }
-                  status={`${category} • ${coach.experience_years} Yrs Exp`}
-                  statusColor={dotColor}
-                  contactText="Dossier"
-                  holo={0.28}
-                  glare={0.22}
-                  tiltStrength={9}
-                  parallax={8}
-                  radius={20}
-                  theme={theme === 'light' ? 'light' : 'dark'}
-                  onContactClick={() => navigate(`/trainers/${coach.trainer_id}`)}
-                  topSlot={
-                    <>
-                      <span
-                        className={`rounded-full border px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-widest backdrop-blur ${badgeStyle}`}
-                      >
-                        {category}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          toggleFavouriteTrainer(coach.trainer_id);
-                        }}
-                        aria-label={
-                          isFav
-                            ? `Remove ${coach.trainer_name} from favourites`
-                            : `Save ${coach.trainer_name} to favourites`
-                        }
-                        className={`inline-flex h-9 w-9 items-center justify-center rounded-full border backdrop-blur transition ${
-                          isFav
-                            ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]'
-                            : 'border-white/25 bg-black/70 text-white hover:border-[var(--accent)] hover:text-[var(--accent)]'
-                        }`}
-                      >
-                        <Heart className="h-4 w-4" fill={isFav ? 'currentColor' : 'none'} />
-                      </button>
-                    </>
-                  }
-                />
-              </div>
-            );
-          })}
+          {filtered.map((coach) => (
+            <div key={coach.trainer_id} className="flex w-full justify-center">
+              {renderCoachProfileCard(coach, 'grid')}
+            </div>
+          ))}
         </div>
       )}
     </div>

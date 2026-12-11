@@ -392,7 +392,10 @@ const ProfileCard = ({
               <button
                 type="button"
                 className="profile-card__contact"
-                onClick={onContactClick}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onContactClick?.(e);
+                }}
                 aria-label={name ? `${contactText} ${name}` : contactText}
               >
                 <span>{contactText}</span>
