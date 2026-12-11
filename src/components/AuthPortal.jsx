@@ -3,11 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import {
   ArrowRight,
-  CheckCircle2,
   Dumbbell,
   Eye,
   EyeOff,
-  Lock,
   LogIn,
   ShieldCheck,
   User,
@@ -27,11 +25,6 @@ const ROLE_CONFIG = {
     headline: 'TRAIN, TRACK & HIT YOUR NEXT PR.',
     photo: '/images/gym-18.jpeg',
     icon: User,
-    perks: [
-      '14-day attendance streak calendar & instant floor check-in',
-      'Assigned workout checklist & daily protein tracker',
-      'Club dietitian food guides, PR logbook & QR floor pass',
-    ],
   },
   trainer: {
     id: 'trainer',
@@ -40,11 +33,6 @@ const ROLE_CONFIG = {
     headline: 'PROGRAM LIFTS & GUIDE THE FLOOR.',
     photo: '/images/gym-10.jpg',
     icon: Dumbbell,
-    perks: [
-      'Manage workout assignments & athlete splits',
-      'Log coach form-check remarks & floor activities',
-      'Track member attendance & peak floor windows',
-    ],
   },
   dietitian: {
     id: 'dietitian',
@@ -53,11 +41,6 @@ const ROLE_CONFIG = {
     headline: 'ENGINEER MACROS & MEAL PLANS.',
     photo: '/images/trainers/dietitian-kavya.webp',
     icon: Utensils,
-    perks: [
-      'Create & edit calorie/protein dietplans blueprints',
-      'Assign tailored meal plans directly to members',
-      'Monitor nutrition compliance & macro targets',
-    ],
   },
   staff: {
     id: 'staff',
@@ -66,11 +49,6 @@ const ROLE_CONFIG = {
     headline: 'RUN FRONT DESK, BILLING & GEAR.',
     photo: '/images/gym-05.jpg',
     icon: UserCheck,
-    perks: [
-      'Reception desk onboarding, check-ins & renewals',
-      'Equipment service reminders & maintenance tracking',
-      'Full club operations, revenue analytics & CSV exports',
-    ],
   },
 };
 
@@ -275,11 +253,7 @@ export default function AuthPortal({
     <div className={compact ? '' : 'mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8'}>
       <div className="grid overflow-hidden rounded-[2rem] border border-[var(--border-strong)] bg-[var(--surface)] shadow-2xl lg:grid-cols-12">
         {/* Left Role Showcase Panel */}
-        <div
-          className={`relative flex flex-col overflow-hidden bg-[#0E0F0D] p-7 sm:p-10 lg:col-span-5 ${
-            role === 'member' ? 'justify-center' : 'justify-between'
-          }`}
-        >
+        <div className="relative flex flex-col justify-center overflow-hidden bg-[#0E0F0D] p-7 sm:p-10 lg:col-span-5">
           <motion.img
             key={roleInfo.photo}
             initial={{ opacity: 0.35, scale: 1.05 }}
@@ -306,27 +280,6 @@ export default function AuthPortal({
               {roleInfo.headline}
             </h1>
           </div>
-
-          {role !== 'member' && (
-            <div className="relative mt-8 space-y-4">
-              <ul className="space-y-2.5 text-sm text-[#F4F1E8]/85">
-                {roleInfo.perks.map((perk) => (
-                  <li key={perk} className="flex items-start gap-2.5">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" />
-                    <span>{perk}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <div className="flex items-start gap-2.5 rounded-2xl border border-[#F4F1E8]/15 bg-[#0E0F0D]/85 p-3.5 text-xs text-[#B7B3A6]">
-                <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" />
-                <span>
-                  Frontend demo authentication: accounts persist locally in your browser with
-                  zero real passwords or bank credentials stored.
-                </span>
-              </div>
-            </div>
-          )}
         </div>
 
         {/* Right Interactive Auth Card */}
