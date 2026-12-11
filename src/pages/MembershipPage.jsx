@@ -4,7 +4,6 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowUpRight,
   Check,
-  Scale,
   Sparkles,
   X,
 } from 'lucide-react';
@@ -63,14 +62,8 @@ export default function MembershipPage() {
             MEMBERSHIP &amp; PRICING
           </h1>
           <p className="mt-1 text-xs text-[var(--ink-muted)] sm:text-sm">
-            Every tier includes 05:00–23:00 floor access. Click any plan card to inspect full
-            privileges &amp; enroll.
+            Every tier includes 05:00–23:00 floor access.
           </p>
-        </div>
-
-        <div className="inline-flex shrink-0 items-center gap-2 self-start rounded-full border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-1.5 font-mono text-[11px] uppercase text-[var(--accent)] sm:self-end">
-          <Scale className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Comparing {comparedPlans.length} / 3 Plans</span>
         </div>
       </div>
 
