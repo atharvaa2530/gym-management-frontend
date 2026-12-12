@@ -42,6 +42,7 @@ const DepthCarousel = forwardRef(function DepthCarousel(
     autoplayDelay = 3200,
     loop = true,
     scrollDriven = false,
+    captureWheel = true,
     showControls = true,
     showIndicators = true,
     onChange,
@@ -296,7 +297,7 @@ const DepthCarousel = forwardRef(function DepthCarousel(
   }, [layout]);
 
   useEffect(() => {
-    if (scrollDriven) return;
+    if (scrollDriven || !captureWheel) return undefined;
     const el = rootRef.current;
     if (!el) return;
     const onWheel = (e) => {
@@ -320,7 +321,7 @@ const DepthCarousel = forwardRef(function DepthCarousel(
       el.removeEventListener('wheel', onWheel);
       if (wheelTimerRef.current) clearTimeout(wheelTimerRef.current);
     };
-  }, [scrollDriven, layout, setFocus]);
+  }, [scrollDriven, captureWheel, layout, setFocus]);
 
   const onPointerDown = useCallback(
     (e) => {

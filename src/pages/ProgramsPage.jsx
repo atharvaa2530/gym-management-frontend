@@ -8,13 +8,12 @@ import {
   ChevronUp,
   Clock,
   Dumbbell,
-  Expand,
-  Flame,
   Heart,
   Search,
   Utensils,
   X,
 } from 'lucide-react';
+import Carousel from '../components/Carousel';
 import FlexCarousel from '../components/FlexCarousel';
 import { LoadingState } from '../components/StateFeedback';
 import { useForgeData } from '../context/ForgeContext';
@@ -27,6 +26,7 @@ export default function ProgramsPage() {
     trainers,
     favourites,
     toggleFavouriteProgram,
+    theme,
     apiLoading,
   } = useForgeData();
 
@@ -37,6 +37,7 @@ export default function ProgramsPage() {
   const [query, setQuery] = useState('');
   const [expandedId, setExpandedId] = useState(null);
   const [activeDietIdx, setActiveDietIdx] = useState(0);
+  const [activeDietitianIdx, setActiveDietitianIdx] = useState(0);
   const [selectedDietRecipe, setSelectedDietRecipe] = useState(null);
 
   const goals = ['All', 'Strength', 'Hypertrophy', 'Fat Loss', 'Conditioning', 'Mobility'];
@@ -100,6 +101,20 @@ export default function ProgramsPage() {
 
   const getTrainer = (trainerId) =>
     trainers.find((t) => t.trainer_id === trainerId);
+
+  const dietitians = useMemo(
+    () =>
+      trainers.filter(
+        (t) =>
+          (t.category || '').toLowerCase() === 'dietitian' ||
+          (t.specialization || '').toLowerCase().includes('dietitian')
+      ),
+    [trainers]
+  );
+
+  const safeDietitianIdx =
+    dietitians.length > 0 ? Math.min(activeDietitianIdx, dietitians.length - 1) : 0;
+  const activeDietitian = dietitians[safeDietitianIdx] || null;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
@@ -335,9 +350,7 @@ export default function ProgramsPage() {
               </p>
             </div>
           ) : (
-            <>
-              {/* Liquid-Glass Interactive Diet Carousel + Live Popping Info Card */}
-              <section className="overflow-hidden rounded-[2rem] border border-[var(--border-strong)] bg-[var(--surface)] p-4 sm:p-6">
+            <section className="overflow-hidden rounded-[2rem] border border-[var(--border-strong)] bg-[var(--surface)] p-4 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
                   <div>
                     <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--accent)]">
@@ -452,129 +465,111 @@ export default function ProgramsPage() {
                   </AnimatePresence>
                 )}
               </section>
-
-              {/* Quick-pick meal grid below showcase */}
-              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                {filteredDiets.map((diet, idx) => {
-                  const coach = getTrainer(diet.trainer_id);
-                  const isFocused = idx === safeDietIdx;
-                  return (
-                    <article
-                      key={diet.dplan_id}
-                      className={`group flex flex-col overflow-hidden rounded-3xl border bg-[var(--surface)] transition-colors ${
-                        isFocused
-                          ? 'border-[var(--accent)]'
-                          : 'border-[var(--border-strong)] hover:border-[var(--accent)]/60'
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => setSelectedDietRecipe(diet)}
-                        className="relative block h-44 w-full overflow-hidden text-left"
-                      >
-                        <img
-                          src={diet.photo || '/images/diets/mediterranean-chicken-bowl.jpg'}
-                          alt={diet.plan_name}
-                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#0E0F0D] via-transparent to-transparent" />
-                        <span className="absolute left-3.5 top-3.5 rounded-full bg-[var(--accent)] px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--accent-ink)]">
-                          {diet.goal}
-                        </span>
-                        <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full bg-[#0E0F0D]/85 px-2.5 py-1 font-mono text-[10px] text-[#F4F1E8]">
-                          <Expand className="h-3 w-3 text-[var(--accent)]" aria-hidden="true" />
-                          <span>Recipe</span>
-                        </span>
-                      </button>
-
-                      <div className="flex flex-1 flex-col p-5">
-                        <h3 className="font-display text-2xl uppercase tracking-wide text-[var(--ink)]">
-                          {diet.plan_name}
-                        </h3>
-                        <p className="mt-1.5 flex-1 text-xs leading-relaxed text-[var(--ink-muted)]">
-                          {diet.short_description || diet.meal_guide}
-                        </p>
-
-                        <div className="mt-4 flex items-center justify-between border-t border-[var(--border)] pt-3 font-mono text-[11px]">
-                          <span className="inline-flex items-center gap-1 text-[var(--accent)]">
-                            <Flame className="h-3.5 w-3.5" aria-hidden="true" />
-                            {diet.calories} kcal
-                          </span>
-                          <span className="text-[var(--ink)]">{diet.protein}g protein</span>
-                        </div>
-
-                        <div className="mt-3 flex items-center justify-between gap-2">
-                          {coach ? (
-                            <Link
-                              to={`/trainers/${coach.trainer_id}`}
-                              className="inline-flex items-center gap-1.5 font-mono text-[10px] text-[var(--ink-muted)] hover:text-[var(--accent)]"
-                            >
-                              <img
-                                src={coach.photo}
-                                alt={coach.trainer_name}
-                                className="h-5 w-5 rounded-full object-cover"
-                              />
-                              <span>{coach.trainer_name}</span>
-                            </Link>
-                          ) : (
-                            <span />
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => setSelectedDietRecipe(diet)}
-                            className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--accent)] hover:underline"
-                          >
-                            Open Recipe ↗
-                          </button>
-                        </div>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-            </>
           )}
 
-          {/* Dietitian Reference Card */}
-          <section className="rounded-[2rem] border border-[var(--border-strong)] bg-[var(--surface)] p-6 sm:p-8">
-            <div className="grid items-center gap-6 lg:grid-cols-12">
-              <div className="lg:col-span-5">
-                <img
-                  src="/images/trainers/dietitian-kavya.webp"
-                  alt="Forge House Sports Dietitian"
-                  className="h-64 w-full rounded-3xl border border-[var(--border-strong)] object-cover object-[center_20%]"
-                />
-              </div>
-              <div className="lg:col-span-7">
-                <span className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--accent)]">
-                  FORGE HOUSE NUTRITION LAB // SPORTS DIETETICS
-                </span>
-                <h2 className="mt-2 font-display text-4xl uppercase tracking-wide sm:text-5xl">
-                  COACHED BY REGISTERED DIETITIANS
-                </h2>
-                <p className="mt-3 text-sm leading-relaxed text-[var(--ink-muted)]">
-                  Every member receives structured meal prep guidance, whole-food choose/avoid
-                  lists, and weekly protein adjustments led by Dr. Kavya Iyer and our coaching
-                  staff.
-                </p>
-                <div className="mt-5 flex flex-wrap gap-3">
-                  <Link
-                    to="/trainers/7"
-                    className="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-5 py-2.5 font-mono text-xs font-bold uppercase text-[var(--accent-ink)]"
-                  >
-                    <span>Meet Dr. Kavya Iyer</span>
-                    <ArrowUpRight className="h-4 w-4" />
-                  </Link>
-                  <Link
-                    to={ROUTES.MEMBER_DASHBOARD}
-                    className="rounded-full border border-[var(--border-strong)] bg-[var(--bg)] px-5 py-2.5 font-mono text-xs uppercase hover:border-[var(--accent)]"
-                  >
-                    Open Member Diet Tracker
-                  </Link>
+          {/* 3-Dietitian React Bits Carousel Showcase */}
+          {dietitians.length > 0 && (
+            <section className="rounded-[2rem] border border-[var(--border-strong)] bg-[var(--surface)] p-6 sm:p-8">
+              <div className="grid items-center gap-8 lg:grid-cols-12">
+                <div className="flex justify-center lg:col-span-5">
+                  <Carousel
+                    baseWidth={420}
+                    aspectRatio={1.25}
+                    radius={20}
+                    effect="tilt"
+                    indicator="dots"
+                    frame
+                    arrows={false}
+                    loop={dietitians.length > 1}
+                    autoplay={dietitians.length > 1}
+                    autoplayDelay={3000}
+                    pauseOnHover
+                    theme={theme === 'light' ? 'light' : 'dark'}
+                    onChange={(idx) => setActiveDietitianIdx(idx)}
+                    items={dietitians.map((d) => (
+                      <div
+                        key={d.trainer_id}
+                        className="relative h-full w-full overflow-hidden bg-[#0E0F0D]"
+                      >
+                        <img
+                          src={d.photo}
+                          alt={d.trainer_name}
+                          draggable={false}
+                          className="h-full w-full object-cover object-[center_20%]"
+                        />
+                        <div
+                          className="absolute inset-0"
+                          style={{
+                            background:
+                              'linear-gradient(180deg, rgba(14,15,13,0.14) 0%, rgba(14,15,13,0.12) 45%, rgba(14,15,13,0.92) 100%)',
+                          }}
+                        />
+                        <div className="absolute left-3.5 right-3.5 top-3.5 flex items-center justify-between">
+                          <span className="rounded-full bg-[var(--accent)] px-2.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest text-[var(--accent-ink)]">
+                            Dietitian • {d.experience_years} Yrs Exp
+                          </span>
+                          <Link
+                            to={`/trainers/${d.trainer_id}`}
+                            onClick={(e) => e.stopPropagation()}
+                            aria-label={`View ${d.trainer_name} profile`}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-[#0E0F0D]/80 text-white transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                          >
+                            <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                          </Link>
+                        </div>
+                        <div className="absolute bottom-3.5 left-4 right-4">
+                          <p className="font-mono text-[10px] uppercase tracking-wider text-[var(--accent)]">
+                            {d.specialization}
+                          </p>
+                          <p className="mt-0.5 font-display text-2xl uppercase tracking-wide text-[#F4F1E8]">
+                            {d.trainer_name}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  />
+                </div>
+
+                <div className="lg:col-span-7">
+                  <span className="font-mono text-xs uppercase tracking-[0.2em] text-[var(--accent)]">
+                    FORGE HOUSE NUTRITION LAB // SPORTS DIETETICS ({dietitians.length} SPECIALISTS)
+                  </span>
+                  <h2 className="mt-2 font-display text-4xl uppercase tracking-wide sm:text-5xl">
+                    COACHED BY REGISTERED DIETITIANS
+                  </h2>
+
+                  {activeDietitian && (
+                    <AnimatePresence mode="wait">
+                      <motion.div
+                        key={activeDietitian.trainer_id}
+                        initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={shouldReduceMotion ? undefined : { opacity: 0, y: -6 }}
+                        transition={{ duration: 0.2 }}
+                        className="mt-4"
+                      >
+                        <p className="font-mono text-xs uppercase tracking-wider text-[var(--accent)]">
+                          {activeDietitian.specialization} • {activeDietitian.experience_years} Yrs Exp
+                        </p>
+                        <p className="mt-2 text-sm leading-relaxed text-[var(--ink-muted)]">
+                          {activeDietitian.bio || activeDietitian.tagline}
+                        </p>
+                        <div className="mt-5 flex flex-wrap gap-3">
+                          <Link
+                            to={`/trainers/${activeDietitian.trainer_id}`}
+                            className="inline-flex items-center gap-2 rounded-full bg-[var(--accent)] px-5 py-2.5 font-mono text-xs font-bold uppercase text-[var(--accent-ink)]"
+                          >
+                            <span>Meet {activeDietitian.trainer_name}</span>
+                            <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                          </Link>
+                        </div>
+                      </motion.div>
+                    </AnimatePresence>
+                  )}
                 </div>
               </div>
-            </div>
-          </section>
+            </section>
+          )}
         </div>
       )}
 

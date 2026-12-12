@@ -59,10 +59,9 @@ export default function TrainersPage() {
     });
   }, [trainers, search, roleFilter]);
 
-  const ringSource = filtered.length >= 3 ? filtered : trainers;
   const ringItems = useMemo(
     () =>
-      ringSource.map((coach) => ({
+      filtered.map((coach) => ({
         id: coach.trainer_id,
         src: coach.photo,
         alt: coach.trainer_name,
@@ -70,15 +69,14 @@ export default function TrainersPage() {
         subtitle: `${inferCategory(coach)} // ${coach.specialization}`,
         coach,
       })),
-    [ringSource]
+    [filtered]
   );
 
   const ringFadeColor = theme === 'light' ? '#e8e3d5' : '#161814';
 
-  const renderCoachProfileCard = (coach, variant = 'grid') => {
+  const renderCoachProfileCard = (coach) => {
     const category = inferCategory(coach);
     const isFav = favourites.trainers.includes(coach.trainer_id);
-    const isRing = variant === 'ring';
     const dotColor =
       category === 'Dietitian'
         ? '#38bdf8'
@@ -108,19 +106,17 @@ export default function TrainersPage() {
         contactText="Dossier"
         holo={0.28}
         glare={0.22}
-        tiltStrength={isRing ? 8 : 9}
-        parallax={isRing ? 6 : 8}
-        radius={isRing ? 14 : 20}
-        intro={!isRing}
+        tiltStrength={8}
+        parallax={6}
+        radius={14}
+        intro={false}
         theme={theme === 'light' ? 'light' : 'dark'}
-        className={isRing ? 'profile-card--ring' : ''}
+        className="profile-card--ring"
         onContactClick={() => navigate(`/trainers/${coach.trainer_id}`)}
         topSlot={
           <>
             <span
-              className={`rounded-full border font-mono font-bold uppercase tracking-widest backdrop-blur ${
-                isRing ? 'px-2 py-0.5 text-[8.5px]' : 'px-3 py-1 text-[10px]'
-              } ${badgeStyle}`}
+              className={`rounded-full border px-2 py-0.5 font-mono text-[8.5px] font-bold uppercase tracking-widest backdrop-blur ${badgeStyle}`}
             >
               {category}
             </span>
@@ -135,15 +131,13 @@ export default function TrainersPage() {
                   ? `Remove ${coach.trainer_name} from favourites`
                   : `Save ${coach.trainer_name} to favourites`
               }
-              className={`inline-flex items-center justify-center rounded-full border backdrop-blur transition ${
-                isRing ? 'h-7 w-7' : 'h-9 w-9'
-              } ${
+              className={`inline-flex h-7 w-7 items-center justify-center rounded-full border backdrop-blur transition ${
                 isFav
                   ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]'
                   : 'border-white/25 bg-black/70 text-white hover:border-[var(--accent)] hover:text-[var(--accent)]'
               }`}
             >
-              <Heart className={isRing ? 'h-3.5 w-3.5' : 'h-4 w-4'} fill={isFav ? 'currentColor' : 'none'} />
+              <Heart className="h-3.5 w-3.5" fill={isFav ? 'currentColor' : 'none'} />
             </button>
           </>
         }
@@ -171,8 +165,7 @@ export default function TrainersPage() {
       </div>
 
       {/* 3D Interactive Coaching Ring (CircularCarousel) */}
-      {trainers.length > 0 && (
-        <section className="mt-6 overflow-hidden rounded-[2rem] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-6">
+      <section className="mt-6 overflow-hidden rounded-[2rem] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3.5">
             <div className="flex items-center gap-2.5">
               <span className="h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden="true" />
@@ -203,26 +196,50 @@ export default function TrainersPage() {
             </div>
           </div>
 
-          <div className="relative mt-2 h-[380px] w-full sm:h-[450px] lg:h-[500px]">
-            <CircularCarousel
-              items={ringItems}
-              preset={ringPreset}
-              intro="rise"
-              cardWidth={240}
-              aspectRatio={0.72}
-              gap={26}
-              cornerRadius={20}
-              speed={11}
-              fadeColor={ringFadeColor}
-              captions
-              renderCard={(item) => (item?.coach ? renderCoachProfileCard(item.coach, 'ring') : null)}
-              onItemClick={(item) => {
-                if (item?.id) navigate(`/trainers/${item.id}`);
-              }}
-            />
-          </div>
-        </section>
-      )}
+          {apiLoading && trainers.length === 0 ? (
+            <div className="mt-6">
+              <LoadingState label="Loading coaching roster..." />
+            </div>
+          ) : ringItems.length === 0 ? (
+            <div className="mt-6">
+              <EmptyState
+                title="No Coaches Found"
+                description={
+                  trainers.length === 0
+                    ? 'No coaches are currently loaded. Connect your backend API or enable seed data.'
+                    : 'No coaches matched your search or category filter.'
+                }
+                actionLabel={trainers.length === 0 ? 'Retry Sync' : 'Clear Filters'}
+                onAction={() => {
+                  if (trainers.length === 0) refreshClubData();
+                  else {
+                    setSearch('');
+                    setRoleFilter('All');
+                  }
+                }}
+              />
+            </div>
+          ) : (
+            <div className="relative mt-2 h-[380px] w-full sm:h-[450px] lg:h-[500px]">
+              <CircularCarousel
+                items={ringItems}
+                preset={ringPreset}
+                intro="rise"
+                cardWidth={240}
+                aspectRatio={0.72}
+                gap={26}
+                cornerRadius={20}
+                speed={11}
+                fadeColor={ringFadeColor}
+                captions
+                renderCard={(item) => (item?.coach ? renderCoachProfileCard(item.coach) : null)}
+                onItemClick={(item) => {
+                  if (item?.id) navigate(`/trainers/${item.id}`);
+                }}
+              />
+            </div>
+          )}
+      </section>
 
       {/* Search & Role Discipline Filter Bar */}
       <div className="mt-8 flex flex-col gap-4 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
@@ -257,40 +274,6 @@ export default function TrainersPage() {
           ))}
         </div>
       </div>
-
-      {/* Holographic ProfileCards Grid */}
-      {apiLoading && trainers.length === 0 ? (
-        <div className="mt-8">
-          <LoadingState label="Loading coaching roster..." />
-        </div>
-      ) : filtered.length === 0 ? (
-        <div className="mt-8">
-          <EmptyState
-            title="No Coaches Found"
-            description={
-              trainers.length === 0
-                ? 'No coaches are currently loaded. Connect your backend API or enable seed data.'
-                : 'No coaches matched your search or category filter.'
-            }
-            actionLabel={trainers.length === 0 ? 'Retry Sync' : 'Clear Filters'}
-            onAction={() => {
-              if (trainers.length === 0) refreshClubData();
-              else {
-                setSearch('');
-                setRoleFilter('All');
-              }
-            }}
-          />
-        </div>
-      ) : (
-        <div className="mt-8 grid justify-items-center gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((coach) => (
-            <div key={coach.trainer_id} className="flex w-full justify-center">
-              {renderCoachProfileCard(coach, 'grid')}
-            </div>
-          ))}
-        </div>
-      )}
     </div>
   );
 }
