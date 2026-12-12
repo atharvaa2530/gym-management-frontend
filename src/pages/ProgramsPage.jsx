@@ -354,7 +354,7 @@ export default function ProgramsPage() {
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
                   <div>
                     <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--accent)]">
-                      PERFORMANCE FUEL // INTERACTIVE FLEX CAROUSEL
+                      DIET PLAN
                     </p>
                   </div>
                   <span className="rounded-full bg-[var(--accent)] px-3.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--accent-ink)]">
@@ -575,98 +575,98 @@ export default function ProgramsPage() {
 
       {selectedDietRecipe && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-3 backdrop-blur-[2px] sm:p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="diet-recipe-modal-title"
           onClick={() => setSelectedDietRecipe(null)}
         >
           <motion.div
-            initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.96, y: 12 }}
+            initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.96, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-[2rem] border border-[var(--border-strong)] bg-[var(--surface)] shadow-2xl"
+            className="w-full max-w-4xl overflow-hidden rounded-[1.75rem] border border-[var(--border-strong)] bg-[var(--surface)]/80 backdrop-blur-md shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="relative h-60 w-full overflow-hidden sm:h-72">
+            <div className="relative h-32 w-full overflow-hidden sm:h-36">
               <img
                 src={selectedDietRecipe.photo || '/images/diets/mediterranean-chicken-bowl.jpg'}
                 alt={selectedDietRecipe.plan_name}
                 className="h-full w-full object-cover"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[var(--surface)] via-black/30 to-transparent" />
-              <span className="absolute left-5 top-5 rounded-full bg-[var(--accent)] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--accent-ink)]">
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0E0F0D]/90 via-black/30 to-transparent" />
+              <span className="absolute left-4 top-3.5 rounded-full bg-[var(--accent)] px-2.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest text-[var(--accent-ink)]">
                 {selectedDietRecipe.goal}
               </span>
               <button
                 type="button"
                 onClick={() => setSelectedDietRecipe(null)}
                 aria-label="Close diet recipe"
-                className="absolute right-5 top-5 rounded-full border border-white/20 bg-black/70 p-2 text-white hover:bg-black"
+                className="absolute right-4 top-3.5 rounded-full border border-white/20 bg-black/65 p-1.5 text-white hover:bg-black"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" />
               </button>
-              <div className="absolute bottom-4 left-5 right-5">
+              <div className="absolute bottom-2.5 left-4 right-4">
                 <h3
                   id="diet-recipe-modal-title"
-                  className="font-display text-4xl uppercase tracking-wide text-[var(--ink)] sm:text-5xl"
+                  className="font-display text-2xl uppercase tracking-wide text-[#F4F1E8] sm:text-3xl"
                 >
                   {selectedDietRecipe.plan_name}
                 </h3>
               </div>
             </div>
 
-            <div className="space-y-6 p-6 sm:p-8">
+            <div className="space-y-3 p-4 sm:p-5">
               {selectedDietRecipe.short_description && (
-                <p className="text-sm leading-relaxed text-[var(--ink-muted)] sm:text-base">
+                <p className="text-xs leading-snug text-[var(--ink-muted)] sm:text-[13px]">
                   {selectedDietRecipe.short_description}
                 </p>
               )}
 
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-                <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3.5">
-                  <p className="font-mono text-[10px] uppercase text-[var(--ink-muted)]">Energy</p>
-                  <p className="mt-1 font-display text-2xl text-[var(--accent)]">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)]/65 px-3 py-1.5">
+                  <p className="font-mono text-[9px] uppercase text-[var(--ink-muted)]">Energy</p>
+                  <p className="mt-0.5 font-display text-lg text-[var(--accent)] sm:text-xl">
                     {selectedDietRecipe.calories} kcal
                   </p>
                 </div>
-                <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3.5">
-                  <p className="font-mono text-[10px] uppercase text-[var(--ink-muted)]">Protein</p>
-                  <p className="mt-1 font-display text-2xl text-[var(--ink)]">
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)]/65 px-3 py-1.5">
+                  <p className="font-mono text-[9px] uppercase text-[var(--ink-muted)]">Protein</p>
+                  <p className="mt-0.5 font-display text-lg text-[var(--ink)] sm:text-xl">
                     {selectedDietRecipe.protein}g
                   </p>
                 </div>
-                <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3.5">
-                  <p className="font-mono text-[10px] uppercase text-[var(--ink-muted)]">Carbs</p>
-                  <p className="mt-1 font-display text-2xl text-[var(--ink)]">
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)]/65 px-3 py-1.5">
+                  <p className="font-mono text-[9px] uppercase text-[var(--ink-muted)]">Carbs</p>
+                  <p className="mt-0.5 font-display text-lg text-[var(--ink)] sm:text-xl">
                     {selectedDietRecipe.carbs ?? 24}g
                   </p>
                 </div>
-                <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3.5">
-                  <p className="font-mono text-[10px] uppercase text-[var(--ink-muted)]">Fats</p>
-                  <p className="mt-1 font-display text-2xl text-[var(--ink)]">
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)]/65 px-3 py-1.5">
+                  <p className="font-mono text-[9px] uppercase text-[var(--ink-muted)]">Fats</p>
+                  <p className="mt-0.5 font-display text-lg text-[var(--ink)] sm:text-xl">
                     {selectedDietRecipe.fats ?? 18}g
                   </p>
                 </div>
-                <div className="col-span-2 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3.5 sm:col-span-1">
-                  <p className="font-mono text-[10px] uppercase text-[var(--ink-muted)]">Prep Time</p>
-                  <p className="mt-1 font-display text-2xl text-[var(--ink)]">
+                <div className="col-span-2 rounded-xl border border-[var(--border)] bg-[var(--bg)]/65 px-3 py-1.5 sm:col-span-1">
+                  <p className="font-mono text-[9px] uppercase text-[var(--ink-muted)]">Prep Time</p>
+                  <p className="mt-0.5 font-display text-lg text-[var(--ink)] sm:text-xl">
                     {selectedDietRecipe.prep_time || '15 min'}
                   </p>
                 </div>
               </div>
 
-              <div className="grid gap-6 md:grid-cols-2">
+              <div className="grid gap-3 md:grid-cols-2">
                 {Array.isArray(selectedDietRecipe.ingredients) && (
-                  <div className="rounded-3xl border border-[var(--border)] bg-[var(--bg)] p-5">
-                    <h4 className="font-display text-2xl uppercase tracking-wide text-[var(--ink)]">
+                  <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)]/65 p-3">
+                    <h4 className="font-display text-lg uppercase tracking-wide text-[var(--ink)]">
                       Ingredients
                     </h4>
-                    <ul className="mt-3 space-y-2 text-xs text-[var(--ink)]/90 sm:text-sm">
+                    <ul className="mt-2 space-y-1 text-[11px] leading-snug text-[var(--ink)]/90">
                       {selectedDietRecipe.ingredients.map((item) => (
                         <li
                           key={item}
-                          className="flex items-start gap-2.5 rounded-xl bg-[var(--surface)] px-3 py-2"
+                          className="flex items-start gap-2 rounded-lg bg-[var(--surface)]/75 px-2.5 py-1"
                         >
                           <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]" />
                           <span>{item}</span>
@@ -677,17 +677,17 @@ export default function ProgramsPage() {
                 )}
 
                 {Array.isArray(selectedDietRecipe.recipe_steps) && (
-                  <div className="rounded-3xl border border-[var(--border)] bg-[var(--bg)] p-5">
-                    <h4 className="font-display text-2xl uppercase tracking-wide text-[var(--ink)]">
+                  <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)]/65 p-3">
+                    <h4 className="font-display text-lg uppercase tracking-wide text-[var(--ink)]">
                       Preparation Steps
                     </h4>
-                    <ol className="mt-3 space-y-2.5 text-xs text-[var(--ink)]/90 sm:text-sm">
+                    <ol className="mt-2 space-y-1 text-[11px] leading-snug text-[var(--ink)]/90">
                       {selectedDietRecipe.recipe_steps.map((step, i) => (
                         <li
                           key={step}
-                          className="flex items-start gap-3 rounded-xl bg-[var(--surface)] px-3 py-2.5"
+                          className="flex items-start gap-2 rounded-lg bg-[var(--surface)]/75 px-2.5 py-1"
                         >
-                          <span className="font-mono text-xs font-bold text-[var(--accent)]">
+                          <span className="font-mono text-[10px] font-bold text-[var(--accent)]">
                             0{i + 1}
                           </span>
                           <span>{step}</span>
@@ -698,15 +698,15 @@ export default function ProgramsPage() {
                 )}
               </div>
 
-              <div className="rounded-3xl border border-[var(--border)] bg-[var(--bg)] p-5">
-                <h4 className="font-mono text-[11px] uppercase tracking-widest text-[var(--accent)]">
+              <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg)]/65 p-3">
+                <h4 className="font-mono text-[9.5px] uppercase tracking-widest text-[var(--accent)]">
                   Full Daily Meal Pairing
                 </h4>
-                <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
                   {selectedDietRecipe.meal_guide.split('|').map((slot) => (
                     <li
                       key={slot}
-                      className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-xs text-[var(--ink)]"
+                      className="rounded-lg border border-[var(--border)] bg-[var(--surface)]/75 px-2.5 py-1.5 text-[11px] leading-snug text-[var(--ink)]"
                     >
                       {slot.trim()}
                     </li>
